@@ -229,12 +229,25 @@ make upgrade CONTRACT=Ledger           # giấy phép poster (module + trần), 
 make deploy-registry                   # deploy Registry, khai báo 0 platform / 1 net / 2 iqr / 3 loyalty, gắn vào AgentRegistry + BranchRegistry
 make deploy-staff                      # (tuần 4) deploy Permission + Duty, nối Permission → Duty
 make deploy-users                      # (tuần 4) AgentUserRegistry + DelegateRegistry + CustomerDesk, nối operator + setDelegate
+make deploy-resource                   # (T18 N0d) Resource — sổ định danh thiết bị (ADR 0036)
 ```
 
 - Ledger trên 991 **chưa có poster nào** nên đổi ABI ghi không ảnh hưởng dữ liệu. Bộ đếm cũ ô 10..27 bỏ trống (chưa có bút toán).
 - `make deploy-users` chạy **cuối cùng** (sau `deploy-staff`): deploy bộ tài khoản theo ADR 0035.
 - Kiểm sau nâng: app `platform` → Hệ thống → đọc giấy phép poster bất kỳ trả về rỗng; tạo thử chi nhánh bật NET + Loyalty được, chỉ Loyalty bị từ chối.
 - Commit `deployments/platform-991.json` (có thêm `registryProxy`, `registryImpl`).
+
+### 5.4c Cắm một module dịch vụ (ADR 0030, F4)
+
+Mọi module dùng chung quy trình trong `script/DeployModule.s.sol`; script của module (ví dụ `DeployNet`) chỉ deploy proxy của mình rồi gọi `_plug`. Thứ tự:
+
+1. `Registry.registerModule` (module mới) hoặc `updateModule` (đã có trong `ModuleCatalog`, ví dụ NET) — cờ, phụ thuộc, danh mục quyền.
+2. `Registry.setModuleContract` cho **mọi** contract của module.
+3. `Ledger.setPoster(contract, moduleId, kinds, maxAmount)` cho contract ghi tiền. Ledger đối chiếu với bước 2 (`ModuleMismatch` nếu lệch).
+4. `HistoryIndex.setWriter` + `setWriterKind` với kind có tiền tố module (`net_sessions`).
+5. `Registry.setAddress("hook.<module>", …)` nếu module nhận hook (Loyalty).
+
+Không nâng cấp contract nền tảng nào. Kiểm sau cắm: `getModule(id)`, `moduleOf(contract)`, `licenseOf(contract)`, `canWrite(contract, kind)`. Test mẫu: `test/script/DeployModule.t.sol` (cắm module giả "karaoke" id 5 rồi bán hàng ngay).
 
 ### 5.5 Quay lại bản cũ
 

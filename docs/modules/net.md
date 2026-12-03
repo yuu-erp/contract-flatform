@@ -74,7 +74,7 @@ Kịch bản chuẩn phục vụ: `docs/09-kich-ban-chuan.md` bước 5, 6, 10, 
 | 6. Đặc tả, unit test, invariant tiền, test "module chết", gas | File này + mục 8 | ✅ |
 | (ngầm) Định danh thiết bị | Máy trạm ký `heartbeat` bằng khoá thiết bị | ✅ **F1** — `Resource` (ADR 0036, N0a) |
 | (ngầm) Một chỗ khai báo "contract này thuộc module nào" | Hiện phải khai 2 nơi: `Registry.setModuleContract` và `Ledger.setPoster(moduleId…)` | ✅ **F3** — Ledger kiểm `Registry.moduleOf` (N0c) |
-| (ngầm) Quy trình cắm module | Chưa có script mẫu: deploy → `setModuleContract` → `updateModule` (quyền) → giấy phép Ledger → writer HistoryIndex | ⚠️ **F4** |
+| (ngầm) Quy trình cắm module | Chưa có script mẫu: deploy → `setModuleContract` → `updateModule` (quyền) → giấy phép Ledger → writer HistoryIndex | ✅ **F4** — `script/DeployModule.s.sol`, `docs/07` mục 5.4c (N0d) |
 
 ## 4. Lỗ hổng của chuẩn phát hiện khi làm mẫu (sửa trước khi code NET)
 

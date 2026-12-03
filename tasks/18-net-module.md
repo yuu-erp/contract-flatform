@@ -82,9 +82,9 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `script/DeployModule.s.sol` (abstract / thư viện dùng lại), `docs/07-deploy-va-nang-cap.md` (mục mới "Cắm module dịch vụ"), test script.
 
-- [ ] Các bước theo thứ tự (một broadcast): deploy proxy các contract của module → `Registry.updateModule(id, …)` (danh mục quyền, cờ) → `Registry.setModuleContract` từng contract → `Ledger.setPoster(contract, id, kinds, maxAmount)` cho contract ghi tiền → `HistoryIndex.setWriter` + `setWriterKind(<tiền tố module>_*)` → (nếu có) `Registry.setAddress("hook.<module>", …)` → ghi `deployments/platform-<chainid>.json`.
-- [ ] Hàm `deploy()` không đọc env (test gọi được) + `run()` đọc env (như các script hiện có).
-- [ ] (Từ review N0a) `script/DeployResource.s.sol` + `make deploy-resource` cho hệ đang chạy: đọc deployments json, deploy proxy Resource, ghi `resourceProxy/Impl`; chạy sau `deploy-users`. Thêm vào `docs/07` mục 5.4b.
+- [x] Các bước theo thứ tự (một broadcast): deploy proxy các contract của module → `Registry.updateModule(id, …)` (danh mục quyền, cờ) → `Registry.setModuleContract` từng contract → `Ledger.setPoster(contract, id, kinds, maxAmount)` cho contract ghi tiền → `HistoryIndex.setWriter` + `setWriterKind(<tiền tố module>_*)` → (nếu có) `Registry.setAddress("hook.<module>", …)` → ghi `deployments/platform-<chainid>.json`.
+- [x] Hàm `deploy()` không đọc env (test gọi được) + `run()` đọc env (như các script hiện có).
+- [x] (Từ review N0a) `script/DeployResource.s.sol` + `make deploy-resource` cho hệ đang chạy: đọc deployments json, deploy proxy Resource, ghi `resourceProxy/Impl`; chạy sau `deploy-users`. Thêm vào `docs/07` mục 5.4b.
 
 ---
 

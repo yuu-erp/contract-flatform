@@ -1,6 +1,6 @@
 # Lệnh chuẩn của meta-platform. CI chạy `make ci`.
 # `deploy`, `deploy-agent-access` và `set-admin` chỉ người dùng chạy (đọc .env, có --broadcast). Agent không chạy các target đó.
-.PHONY: deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
+.PHONY: deploy-resource deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
 
 build:
 	forge build
@@ -68,6 +68,10 @@ deploy-agent-access:
 # đọc/ghi deployments/platform-<chainid>.json. Cần PRIVATE_KEY (owner) trong .env.
 deploy-users:
 	forge script script/DeployAgentUsers.s.sol --rpc-url platform --broadcast
+
+# Chỉ người dùng chạy. Thêm Resource (ADR 0036); chạy SAU deploy-users.
+deploy-resource:
+	forge script script/DeployResource.s.sol --rpc-url platform --broadcast
 
 # Chỉ người dùng chạy. Thêm Permission + Duty (ADR 0033); chạy SAU deploy-registry.
 deploy-staff:
