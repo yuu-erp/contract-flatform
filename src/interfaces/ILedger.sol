@@ -92,6 +92,8 @@ interface ILedger {
     error AmountExceedsLimit(uint128 limit, uint128 amount);
     error WrongModule(uint16 expected, uint16 actual);
     error InvalidLicense();
+    /// @notice Poster có giấy phép module `licenseModule` nhưng Registry khai nó thuộc `registryModule` (hoặc chưa khai).
+    error ModuleMismatch(address poster, uint8 licenseModule, uint8 registryModule);
     error InvalidReason();
     error BranchNotActive(uint64 branchId);
 

@@ -73,10 +73,10 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `src/shared/ledger/Ledger.sol`, `src/interfaces/ILedger.sol`, test Ledger, `docs/modules/core-ledger.md`, `docs/adr/0031-co-lap-loi.md`.
 
-- [ ] Ở `_newEntry`, với giấy phép `moduleId ≠ 0`: `(bool known, uint8 id) = registry.moduleOf(msg.sender)`; `!known || id != license.moduleId` → revert `ModuleMismatch(poster, licenseModule, registryModule)`.
-- [ ] Fixture: `modules.setModuleContract(address(poster.net()), 1, true)`, tương tự IQR; mọi test Ledger cũ vẫn xanh.
-- [ ] Test mới: poster có giấy phép nhưng chưa khai ở Registry → từ chối; khai sai module → từ chối.
-- [ ] Ledger vẫn ≤ 24 KB (hiện 23.158 B — nếu vượt 20 KB thêm thì đã có kế hoạch N3, ghi số đo vào báo cáo).
+- [x] Ở `_newEntry`, với giấy phép `moduleId ≠ 0`: `(bool known, uint8 id) = registry.moduleOf(msg.sender)`; `!known || id != license.moduleId` → revert `ModuleMismatch(poster, licenseModule, registryModule)`.
+- [x] Fixture: `modules.setModuleContract(address(poster.net()), 1, true)`, tương tự IQR; mọi test Ledger cũ vẫn xanh.
+- [x] Test mới: poster có giấy phép nhưng chưa khai ở Registry → từ chối; khai sai module → từ chối.
+- [x] Ledger vẫn ≤ 24 KB (hiện 23.158 B — nếu vượt 20 KB thêm thì đã có kế hoạch N3, ghi số đo vào báo cáo).
 
 ### Task N0d: Quy trình cắm module — F4
 

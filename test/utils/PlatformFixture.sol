@@ -200,6 +200,8 @@ abstract contract PlatformFixture is BaseTest {
     /// @dev Giấy phép poster (ADR 0031): thanh toán nền tảng nạp/hoàn nạp; NET, IQR bán hàng. Trong prank owner.
     function _licensePosters() internal {
         ledger.setPoster(address(poster.pay()), 0, TOPUP_KINDS, type(uint128).max);
+        modules.setModuleContract(address(poster.net()), 1, true); // F3: khai ở Registry khớp giấy phép
+        modules.setModuleContract(address(poster.iqr()), 2, true);
         ledger.setPoster(address(poster.net()), 1, SALE_KINDS, type(uint128).max);
         ledger.setPoster(address(poster.iqr()), 2, SALE_KINDS, type(uint128).max);
     }

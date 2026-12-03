@@ -472,7 +472,12 @@ contract Ledger is PlatformAccessed, ILedger {
         if (lic.kindsMask & (uint8(1) << uint8(kind)) == 0) revert NotPoster(msg.sender, kind);
         if (amount == 0) revert ZeroAmount();
         if (amount > lic.maxAmount) revert AmountExceedsLimit(lic.maxAmount, amount);
-        if (lic.moduleId != 0) service = uint16(1) << (lic.moduleId - 1);
+        if (lic.moduleId != 0) {
+            // F3: giấy phép và khai báo ở Registry phải cùng một module (một chỗ khai lệch thì từ chối).
+            (bool known, uint8 regId) = _registry().moduleOf(msg.sender);
+            if (!known || regId != lic.moduleId) revert ModuleMismatch(msg.sender, lic.moduleId, regId);
+            service = uint16(1) << (lic.moduleId - 1);
+        }
         if (ctx.refId == bytes32(0)) revert ZeroRefId();
         if ($.entries[ctx.refId].kind != EntryKind.None) revert RefIdUsed(ctx.refId);
         IBranchRegistry.Branch memory br = $.branches.getBranch(ctx.branchId);

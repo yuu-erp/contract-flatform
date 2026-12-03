@@ -268,4 +268,27 @@ contract LedgerTest is PlatformFixture {
         vm.expectRevert(abi.encodeWithSelector(ILedger.WrongModule.selector, NET, IQR));
         iqrPoster.refundSale(_ctx(bytes32(uint256(3)), b1), bytes32(uint256(2)), 1000, "x");
     }
+
+    /// @dev F3 (N0c): giấy phép module 1 nhưng Registry chưa khai / khai module khác → từ chối.
+    function test_license_mustMatchRegistryModule() public {
+        vm.prank(agentOwner);
+        sales.setAgentPaymentMethods(a, 15);
+        poster.topup(_ctx(bytes32(uint256(1)), b1), alice, CASH, 100_000);
+        MockModulePoster rogue = new MockModulePoster(address(ledger));
+        vm.prank(platformOwner);
+        ledger.setPoster(address(rogue), 1, SALE_KINDS, 1_000_000);
+
+        vm.expectRevert(abi.encodeWithSelector(ILedger.ModuleMismatch.selector, address(rogue), uint8(1), uint8(0)));
+        rogue.walletSpend(_ctx(bytes32(uint256(2)), b1), alice, 1000, 0);
+
+        vm.prank(platformOwner);
+        modules.setModuleContract(address(rogue), 2, true);
+        vm.expectRevert(abi.encodeWithSelector(ILedger.ModuleMismatch.selector, address(rogue), uint8(1), uint8(2)));
+        rogue.walletSpend(_ctx(bytes32(uint256(3)), b1), alice, 1000, 0);
+
+        vm.prank(platformOwner);
+        modules.setModuleContract(address(rogue), 1, true);
+        rogue.walletSpend(_ctx(bytes32(uint256(4)), b1), alice, 1000, 0);
+        assertEq(ledger.balanceOf(a, alice), 99_000);
+    }
 }

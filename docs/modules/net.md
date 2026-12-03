@@ -73,7 +73,7 @@ Kịch bản chuẩn phục vụ: `docs/09-kich-ban-chuan.md` bước 5, 6, 10, 
 | 5. Báo module khác qua hook an toàn | `ILoyaltyHook.onSpend(...)` khi đóng phiên, `SafeHook` (assembly, không copy returndata) | ✅ **F2** — N0b; NET tích hợp khi có `NetSessions` (N2) |
 | 6. Đặc tả, unit test, invariant tiền, test "module chết", gas | File này + mục 8 | ✅ |
 | (ngầm) Định danh thiết bị | Máy trạm ký `heartbeat` bằng khoá thiết bị | ✅ **F1** — `Resource` (ADR 0036, N0a) |
-| (ngầm) Một chỗ khai báo "contract này thuộc module nào" | Hiện phải khai 2 nơi: `Registry.setModuleContract` và `Ledger.setPoster(moduleId…)` | ⚠️ **F3** |
+| (ngầm) Một chỗ khai báo "contract này thuộc module nào" | Hiện phải khai 2 nơi: `Registry.setModuleContract` và `Ledger.setPoster(moduleId…)` | ✅ **F3** — Ledger kiểm `Registry.moduleOf` (N0c) |
 | (ngầm) Quy trình cắm module | Chưa có script mẫu: deploy → `setModuleContract` → `updateModule` (quyền) → giấy phép Ledger → writer HistoryIndex | ⚠️ **F4** |
 
 ## 4. Lỗ hổng của chuẩn phát hiện khi làm mẫu (sửa trước khi code NET)
