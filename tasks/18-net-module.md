@@ -94,12 +94,12 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `src/modules/net/NetCatalog.sol`, `src/interfaces/INetCatalog.sol`, `test/modules/net/NetCatalog.t.sol`, layout, abi.
 
-- [ ] Khu: `createZone(branchId, name, pricePerHour)`, `setZonePrice`, `setZoneWindows(zoneId, Window[] ≤ 4)` (`Window{startMin, endMin, pricePerHour}`, qua nửa đêm được), `setZoneActive`. ≤ 16 khu / chi nhánh. Quyền NET bit 5 (khu/máy), bit 6 (giá) — qua `IPermission.requirePermission(branch, actor, 1, bit)`.
-- [ ] Máy: `addStation(deviceId, zoneId, label)` — `deviceId` phải Active ở `Resource`, `moduleId = 1`, cùng chi nhánh với khu; `moveStation(deviceId, zoneId)`; `setStationState(deviceId, Idle|Reserved|Maintenance)` (bit 4 bảo trì, bit 3 đặt máy). ≤ 256 máy / chi nhánh.
-- [ ] `priceAt(deviceId, timestamp) returns (uint128 pricePerHour)` theo giờ địa phương chi nhánh (`tzOffsetMinutes`); khung nào chứa thời điểm thì giá khung đó, không có thì giá cơ bản.
-- [ ] `NetSessions` (N2) là contract **duy nhất** được đổi trạng thái `InUse` (`setInUse(deviceId, bool)` — chỉ địa chỉ `sessions` do owner nối).
-- [ ] Mọi hàm ghi: `requireWritable(branch, 1)` trước.
-- [ ] Test: giá theo khung (kể cả qua nửa đêm, tz âm/dương), máy sai module / sai chi nhánh, quyền (Staff không sửa giá dù đang trực), giới hạn số lượng, NET `Paused` → mọi hàm ghi revert.
+- [x] Khu: `createZone(branchId, name, pricePerHour)`, `setZonePrice`, `setZoneWindows(zoneId, Window[] ≤ 4)` (`Window{startMin, endMin, pricePerHour}`, qua nửa đêm được), `setZoneActive`. ≤ 16 khu / chi nhánh. Quyền NET bit 5 (khu/máy), bit 6 (giá) — qua `IPermission.requirePermission(branch, actor, 1, bit)`.
+- [x] Máy: `addStation(deviceId, zoneId, label)` — `deviceId` phải Active ở `Resource`, `moduleId = 1`, cùng chi nhánh với khu; `moveStation(deviceId, zoneId)`; `setStationState(deviceId, Idle|Reserved|Maintenance)` (bit 4 bảo trì, bit 3 đặt máy). ≤ 256 máy / chi nhánh.
+- [x] `priceAt(deviceId, timestamp) returns (uint128 pricePerHour)` theo giờ địa phương chi nhánh (`tzOffsetMinutes`); khung nào chứa thời điểm thì giá khung đó, không có thì giá cơ bản.
+- [x] `NetSessions` (N2) là contract **duy nhất** được đổi trạng thái `InUse` (`setInUse(deviceId, bool)` — chỉ địa chỉ `sessions` do owner nối).
+- [x] Mọi hàm ghi: `requireWritable(branch, 1)` trước.
+- [x] Test: giá theo khung (kể cả qua nửa đêm, tz âm/dương), máy sai module / sai chi nhánh, quyền (Staff không sửa giá dù đang trực), giới hạn số lượng, NET `Paused` → mọi hàm ghi revert.
 
 ### Task N2: `NetSessions`
 

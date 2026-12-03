@@ -19,6 +19,8 @@ import {IDelegateRegistry} from "../../src/interfaces/IDelegateRegistry.sol";
 import {CustomerDesk} from "../../src/shared/desk/CustomerDesk.sol";
 import {Resource} from "../../src/shared/resource/Resource.sol";
 import {IResource} from "../../src/interfaces/IResource.sol";
+import {NetCatalog} from "../../src/modules/net/NetCatalog.sol";
+import {INetCatalog} from "../../src/interfaces/INetCatalog.sol";
 import {Ledger} from "../../src/shared/ledger/Ledger.sol";
 import {AgentUserRegistry} from "../../src/tenant/user/AgentUserRegistry.sol";
 import {IAgentUserRegistry} from "../../src/interfaces/IAgentUserRegistry.sol";
@@ -137,4 +139,14 @@ contract ResourceLayout {
 
 contract ResourceRowsLayout {
     IResource.Device internal deviceRow;
+}
+
+contract NetCatalogLayout {
+    NetCatalog.CatalogStorage internal s;
+}
+
+contract NetCatalogRowsLayout {
+    INetCatalog.Zone internal zoneRow;
+    INetCatalog.Window internal windowRow;
+    INetCatalog.Station internal stationRow;
 }

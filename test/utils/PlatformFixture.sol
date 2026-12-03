@@ -193,6 +193,9 @@ abstract contract PlatformFixture is BaseTest {
     /// @dev Danh mục quyền nền tảng (docs/modules/shared-permission-duty.md mục 1): bit 0..7 Staff, 8..10 chỉ Manager.
     uint64 internal constant CORE_PERMS = 0x7FF;
     uint64 internal constant CORE_MANAGER_ONLY = 0x700;
+    /// @dev Danh mục quyền NET (docs/modules/net.md mục 2): bit 0..4 Staff, 5..7 chỉ Manager.
+    uint64 internal constant NET_PERMS = 0xFF;
+    uint64 internal constant NET_MANAGER_ONLY = 0xE0;
 
     uint8 internal constant TOPUP_KINDS = 0x12; // Topup | TopupRefund
     uint8 internal constant SALE_KINDS = 0x6C; // WalletSpend | DirectSale | SaleRefund | Adjust
@@ -231,7 +234,7 @@ abstract contract PlatformFixture is BaseTest {
     function _registerModules() internal {
         modules.registerModule(0, "platform", 0, 0, CORE_PERMS, CORE_MANAGER_ONLY);
         uint16 sales_ = modules.FLAG_SALES();
-        modules.registerModule(1, "net", 0, sales_ | modules.FLAG_TAX_INCLUSIVE_ONLY(), 0, 0);
+        modules.registerModule(1, "net", 0, sales_ | modules.FLAG_TAX_INCLUSIVE_ONLY(), NET_PERMS, NET_MANAGER_ONLY);
         modules.registerModule(2, "iqr", 0, sales_, 0, 0);
         modules.registerModule(3, "loyalty", NET | IQR, 0, 0, 0);
     }

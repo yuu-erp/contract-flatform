@@ -565,6 +565,22 @@
   },
   {
     "type": "error",
+    "name": "ModuleNotEnabled",
+    "inputs": [
+      {
+        "name": "branchId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "moduleId",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ModuleRetired",
     "inputs": [
       {

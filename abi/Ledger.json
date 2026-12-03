@@ -1127,6 +1127,27 @@
   },
   {
     "type": "error",
+    "name": "ModuleMismatch",
+    "inputs": [
+      {
+        "name": "poster",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "licenseModule",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "registryModule",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "NotInitializing",
     "inputs": []
   },

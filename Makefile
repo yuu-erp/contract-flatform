@@ -53,6 +53,7 @@ abi:
 	forge inspect DelegateRegistry abi --json > abi/DelegateRegistry.json
 	forge inspect CustomerDesk abi --json > abi/CustomerDesk.json
 	forge inspect Resource abi --json > abi/Resource.json
+	forge inspect NetCatalog abi --json > abi/NetCatalog.json
 
 # Chỉ người dùng chạy. Cần PRIVATE_KEY và RPC_URL trong .env (foundry nạp .env; rpc "platform" = ${RPC_URL}).
 # FOUNDry doc: bien trong .env duoc nap; neu FULLDB khong ap dung, chay: FULLDB=0x... make deploy
