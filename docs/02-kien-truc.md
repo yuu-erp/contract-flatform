@@ -62,7 +62,8 @@ Mỗi contract trả lời **đúng một câu hỏi** (luật L4). Tính năng 
 | T2 | `Duty` | Ai đang trực ca nào, vị trí nào, đến khi nào? (ca, phân công, phiên trực, tăng ca) | ✅ (`docs/modules/shared-permission-duty.md`) | `src/shared/duty/` |
 | T2 | `CustomerDesk` | Nhân viên này có được thao tác trên tài khoản khách không? (ADR 0035) | ✅ (`docs/modules/tenant-delegate.md`) | `src/shared/desk/` |
 | T2 | `Resource` | Thiết bị này là gì, thuộc chi nhánh nào, module nào, khoá ký nào, còn dùng không? | ✅ ([ADR 0036](adr/0036-resource.md)) | `src/shared/resource/` |
-| T3 | `modules/net/*` | Tài khoản NET, máy trạm & giá, phiên chơi, nạp tại máy | Chưa | `src/modules/net/` |
+| T3 | `NetCatalog` | Chi nhánh có khu nào, giá giờ bao nhiêu lúc này, máy trạm nào thuộc khu nào, đang trạng thái gì? | ✅ (`docs/modules/net.md`) | `src/modules/net/` |
+| T3 | `NetSessions` | Máy này đang có ai chơi, từ khi nào, đã tính tiền tới đâu? (19,1 KB + library `NetSessionsRecorder`) | ✅ (`docs/modules/net.md`) | `src/modules/net/` |
 | T3 | `modules/iqr/*` | Thực đơn, khuyến mãi quán, đơn/bàn (máy trạng thái), đặt bàn | Chưa | `src/modules/iqr/` |
 | T3 | `modules/loyalty/*` | Thành viên, điểm theo batch có hạn, hạng, chiến dịch, voucher | Chưa | `src/modules/loyalty/` |
 | T3 | `modules/enterprise/*` | Chấm công doanh nghiệp, nghỉ phép, thiết bị chấm công (sau) | Sau | `src/modules/enterprise/` |

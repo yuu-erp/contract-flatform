@@ -6,6 +6,9 @@ import agentAccessAbiJson from '../../../../abi/AgentAccess.json'
 import salesSettingsAbiJson from '../../../../abi/SalesSettings.json'
 import ledgerAbiJson from '../../../../abi/Ledger.json'
 import historyIndexAbiJson from '../../../../abi/HistoryIndex.json'
+import resourceAbiJson from '../../../../abi/Resource.json'
+import netCatalogAbiJson from '../../../../abi/NetCatalog.json'
+import netSessionsAbiJson from '../../../../abi/NetSessions.json'
 
 export type AbiParam = {
   name?: string
@@ -38,6 +41,9 @@ export const agentAccessAbi = agentAccessAbiJson as AbiEntry[]
 export const salesSettingsAbi = salesSettingsAbiJson as AbiEntry[]
 export const ledgerAbi = ledgerAbiJson as AbiEntry[]
 export const historyIndexAbi = historyIndexAbiJson as AbiEntry[]
+export const resourceAbi = resourceAbiJson as AbiEntry[]
+export const netCatalogAbi = netCatalogAbiJson as AbiEntry[]
+export const netSessionsAbi = netSessionsAbiJson as AbiEntry[]
 
 export const platformAccessABI = functionMap(platformAccessAbi)
 export const agentRegistryABI = functionMap(agentRegistryAbi)
@@ -46,6 +52,9 @@ export const agentAccessABI = functionMap(agentAccessAbi)
 export const salesSettingsABI = functionMap(salesSettingsAbi)
 export const ledgerABI = functionMap(ledgerAbi)
 export const historyIndexABI = functionMap(historyIndexAbi)
+export const resourceABI = functionMap(resourceAbi)
+export const netCatalogABI = functionMap(netCatalogAbi)
+export const netSessionsABI = functionMap(netSessionsAbi)
 
 export const allAbis: AbiEntry[] = [
   ...platformAccessAbi,
@@ -55,4 +64,7 @@ export const allAbis: AbiEntry[] = [
   ...salesSettingsAbi,
   ...ledgerAbi,
   ...historyIndexAbi,
+  ...resourceAbi,
+  ...netCatalogAbi,
+  ...netSessionsAbi,
 ]

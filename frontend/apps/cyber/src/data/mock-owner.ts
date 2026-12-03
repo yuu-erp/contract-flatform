@@ -28,7 +28,8 @@ export const MODULE_LABEL: Record<ModuleKey, string> = {
   loyalty: 'Loyalty',
 }
 
-/** Danh mục quyền theo module. Nền tảng khớp `ModuleCatalog` (0x7FF, chỉ Manager 0x700). NET/IQR là bản nháp. */
+/** Danh mục quyền theo module. Nền tảng khớp `ModuleCatalog` (0x7FF, chỉ Manager 0x700); NET khớp docs/modules/net.md mục 2
+ *  (0xFF, chỉ Manager 0xE0). IQR/Loyalty là bản nháp. */
 export const PERMISSION_CATALOG: Record<ModuleKey, PermissionDef[]> = {
   core: [
     { bit: 0, label: 'Đăng ký khách' },
@@ -47,10 +48,11 @@ export const PERMISSION_CATALOG: Record<ModuleKey, PermissionDef[]> = {
     { bit: 0, label: 'Mở máy' },
     { bit: 1, label: 'Tắt máy' },
     { bit: 2, label: 'Chuyển máy' },
-    { bit: 3, label: 'Gia hạn giờ' },
-    { bit: 4, label: 'Đặt máy trước' },
-    { bit: 5, label: 'Bảo trì máy' },
-    { bit: 6, label: 'Sửa giá giờ', managerOnly: true },
+    { bit: 3, label: 'Đặt máy trước' },
+    { bit: 4, label: 'Bảo trì máy' },
+    { bit: 5, label: 'Thêm / sửa máy và khu', managerOnly: true },
+    { bit: 6, label: 'Sửa bảng giá', managerOnly: true },
+    { bit: 7, label: 'Hoàn tiền phiên chơi', managerOnly: true },
   ],
   iqr: [
     { bit: 0, label: 'Nhận đơn' },

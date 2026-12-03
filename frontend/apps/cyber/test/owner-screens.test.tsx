@@ -32,7 +32,10 @@ describe('owner: các luồng', () => {
   it('vị trí: quyền chỉ Manager bị khoá, bật/tắt quyền thường', () => {
     renderAt('/owner/staff')
     fireEvent.click(screen.getByRole('tab', { name: 'Vị trí & quyền' }))
-    expect((screen.getByRole('button', { name: /Hoàn tiền/ }) as HTMLButtonElement).disabled).toBe(true)
+    // "Hoàn tiền" (nền tảng bit 8) và "Hoàn tiền phiên chơi" (NET bit 7) đều chỉ Manager
+    const refunds = screen.getAllByRole('button', { name: /Hoàn tiền/ }) as HTMLButtonElement[]
+    expect(refunds.length).toBeGreaterThanOrEqual(2)
+    for (const b of refunds) expect(b.disabled).toBe(true)
     const reset = screen.getByRole('button', { name: 'Đặt lại mật khẩu' })
     expect(reset.className).not.toContain('text-play')
     fireEvent.click(reset)

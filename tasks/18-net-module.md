@@ -126,9 +126,12 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `script/DeployNet.s.sol` (dùng `DeployModule`), `Makefile` (`deploy-net`, `deploy-local` cài NET), `frontend/packages/chain` (sinh contract NetCatalog/NetSessions/Resource từ ABI, Api + mock), `frontend/apps/cyber/src/data/hooks.ts` (đổi `useBranchFloor` sang chain khi có địa chỉ, giữ mock khi `VITE_PREVIEW=mock`).
 
-- [ ] `make deploy-local` dựng đủ NET trên anvil; diễn tập kịch bản: đăng ký máy (Resource) → khu + giá → khách mở máy → heartbeat → đóng.
+- [x] `make deploy-local` dựng đủ NET trên anvil; diễn tập kịch bản: đăng ký máy (Resource) → khu + giá → khách mở máy → heartbeat → đóng. (Anvil: deploy + kiểm `moduleOf`/`licenseOf`/`canWrite`/`sessions` bằng `cast`; kịch bản đầy đủ chạy trong `test/script/DeployNet.t.sol` qua cùng script.)
 - [ ] UI: màn Phòng máy (Owner/Manager) đọc trạng thái máy + phiên thật; component không đổi (chỉ đổi hook). Màn chưa nối giữ dữ liệu mẫu.
-- [ ] `pnpm -r build && pnpm -r lint && pnpm -r test` xanh. Không commit thay đổi `@metanodejs/fiai-sdk` trong `package.json` / lockfile.
+  - [x] `@meta-platform/chain`: sinh `ResourceContract`, `NetCatalogContract`, `NetSessionsContract`; `fetchBranchFloor(reader, branchId)` + `createMockNetFloor` (test `net-floor.test.ts`).
+  - [x] Cyber: `PERMISSION_CATALOG.net` theo bit chốt 0..7 (0xFF / 0xE0).
+  - [ ] **Chặn:** `apps/cyber` chưa có lớp ví / provider (`fiai-sdk`, `ContractsProvider`, react-query) như `apps/agent`. Thêm phụ thuộc `@meta-platform/chain` vào cyber phải sửa lockfile quanh đường dẫn `fiai-sdk` local — cần người dùng chạy `pnpm install` trên máy mình. Sau đó `useBranchFloor` chỉ cần gọi `fetchBranchFloor(new NetCatalogContract…, …)` và ánh xạ sang `Pc` (thông tin hội viên lấy từ AgentUserRegistry + `Ledger.balanceOf`).
+- [x] `pnpm -r build && pnpm -r lint && pnpm -r test` xanh. Không commit thay đổi `@metanodejs/fiai-sdk` trong `package.json` / lockfile.
 
 ---
 

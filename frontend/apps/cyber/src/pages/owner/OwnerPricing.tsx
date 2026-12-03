@@ -93,7 +93,7 @@ export function OwnerPricing() {
           <CardHeader title="Áp dụng" />
           <CardBody className="pt-0">
             <ListRow title="Giá mới" subtitle="Áp cho phiên mở sau khi lưu; phiên đang chơi giữ giá cũ" trailing={<StatePill tone="reserve">An toàn</StatePill>} />
-            <ListRow title="Ai sửa được" subtitle="Chủ agent và Manager (quyền NET · Sửa giá giờ). Nhân viên không có quyền này." />
+            <ListRow title="Ai sửa được" subtitle="Chủ agent và Manager (quyền NET · Sửa bảng giá). Nhân viên không có quyền này." />
             <ListRow title="Lịch sử" subtitle="Mỗi lần đổi giá ghi nhật ký kèm người sửa" />
           </CardBody>
         </Card>
