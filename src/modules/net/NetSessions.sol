@@ -16,7 +16,7 @@ import {IHistoryIndex} from "../../interfaces/IHistoryIndex.sol";
 import {IRegistry} from "../../interfaces/IRegistry.sol";
 import {ILoyaltyHook, IHookEvents} from "../../interfaces/ILoyaltyHook.sol";
 import {SafeHook} from "../../libraries/SafeHook.sol";
-import {FullDBCodec} from "../../libraries/FullDBCodec.sol";
+import {NetSessionsRecorder} from "./NetSessionsRecorder.sol";
 
 /// @title NetSessions
 /// @notice Module NET: phiên chơi trả trước. Xem `INetSessions`, docs/modules/net.md mục 6.
@@ -30,7 +30,6 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
     uint64 public constant MAX_CHUNK = 10 minutes;
     uint64 public constant STALE = 3 minutes;
     uint256 private constant HOOK_GAS = 80_000;
-    string private constant KIND_SESSIONS = "net_sessions";
 
     uint8 private constant PERM_OPEN = 0;
     uint8 private constant PERM_CLOSE = 1;
@@ -306,14 +305,8 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
 
     /// @dev FullDB `net_sessions` (nhật ký, ADR 0032): terms B<chi nhánh>, W<khách>, D<máy>; values 0 = kết thúc, 1 = tổng trừ.
     function _record(uint64 id, Session memory s, uint64 endedAt, CloseReason reason) private {
-        IHistoryIndex.Term[] memory terms = new IHistoryIndex.Term[](3);
-        terms[0] = IHistoryIndex.Term("B", FullDBCodec.toDecimal(s.branchId));
-        terms[1] = IHistoryIndex.Term("W", FullDBCodec.toHex(s.account));
-        terms[2] = IHistoryIndex.Term("D", FullDBCodec.toDecimal(s.deviceId));
-        IHistoryIndex.Value[] memory values = new IHistoryIndex.Value[](2);
-        values[0] = IHistoryIndex.Value(0, endedAt);
-        values[1] = IHistoryIndex.Value(1, s.charged);
-        bytes memory data = abi.encode(
+        NetSessionsRecorder.record(
+            _s().history,
             SessionRecord({
                 version: EVENT_VERSION,
                 sessionId: id,
@@ -327,7 +320,6 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
                 reason: reason
             })
         );
-        _s().history.append(s.agentId, KIND_SESSIONS, data, terms, values);
     }
 
     /// @dev Hook Loyalty an toàn (ADR 0031 C4): chỉ khi có địa chỉ hook, Loyalty Active và bật ở chi nhánh.

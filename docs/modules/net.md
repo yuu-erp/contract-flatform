@@ -138,7 +138,7 @@ Phiên đóng: xoá khỏi storage, ghi FullDB `net_sessions` (máy, khách, chi
 | `startByCustomer` | ≈ 281k (lạnh: EIP-712, Resource, Delegate, Users, Catalog) | ≈ 281k | ≤ 300k |
 | `heartbeat` (lần đầu trong ngày) | ≈ 54k | ≈ 1,338k | ≤ 1.5M |
 | `heartbeat` (đã có bộ đếm ngày) | ≈ 34k | ≈ 1,173k | ≤ 1.5M |
-| `stop` có trừ tiền | ≈ 97k | ≈ 2,069k (bút toán Ledger ≈ 1,285k + nhật ký `net_sessions` ≈ 687k) | ≤ 2.2M |
+| `stop` có trừ tiền | ≈ 97k (nhật ký FullDB qua library `NetSessionsRecorder`) | ≈ 2,069k (bút toán Ledger ≈ 1,285k + nhật ký `net_sessions` ≈ 687k) | ≤ 2.2M |
 
 Chi phí chính là hai bản ghi FullDB (mock ≈ 0,93M / bản ghi Ledger). Nếu giá ghi FullDB thật cao thì cách giảm là heartbeat thưa hơn (đổi `MAX_CHUNK`/chu kỳ ở máy trạm), không đổi hợp đồng.
 
