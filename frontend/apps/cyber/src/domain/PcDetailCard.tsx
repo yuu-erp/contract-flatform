@@ -1,4 +1,4 @@
-import { ArrowRightLeft, MessageCircle, Plus, Power } from 'lucide-react'
+import { ArrowRightLeft, CalendarClock, Check, Play, Power, Utensils, Wallet, Wrench } from 'lucide-react'
 import type { Pc } from '../data/types'
 import { formatHm, formatXu } from '../data/format'
 import { pcDisplayState, remainingRatio } from '../data/pc'
@@ -6,12 +6,26 @@ import { useCountdown } from '../data/hooks'
 import { Avatar, Button, Card, Chip, RankTag, RingProgress } from '../ui'
 import { PC_STATE } from './pcStyle'
 
+/** Thao tác trên máy; thiếu hàm nào thì ẩn nút đó (vai trò không có quyền). */
+export type PcCardActions = {
+  onOpen?: () => void
+  onStop?: () => void
+  onMove?: () => void
+  onTopup?: () => void
+  onOrder?: () => void
+  onClearHelp?: () => void
+  onSetState?: (state: 'idle' | 'reserved' | 'maintenance') => void
+  /** Không có quyền NET 4 (bảo trì): ẩn nút bảo trì. */
+  noMaintenance?: boolean
+}
+
 /** Chi tiết máy đang chọn: người chơi, vòng giờ còn lại (đếm ngược), ví, thao tác. */
-export function PcDetailCard({ pc }: { pc: Pc }) {
+export function PcDetailCard({ pc, actions = {} }: { pc: Pc; actions?: PcCardActions }) {
   const state = pcDisplayState(pc)
   const meta = PC_STATE[state]
   const s = pc.session
   const left = useCountdown(s?.remainingSec ?? 0)
+  const a = actions
   return (
     <Card className="p-[18px]">
       <div className="flex items-center justify-between">
@@ -27,7 +41,9 @@ export function PcDetailCard({ pc }: { pc: Pc }) {
                 <span className="truncate text-base font-extrabold">{s.member.name}</span>
                 <RankTag tone={s.member.rank === 'VÀNG' || s.member.rank === 'KIM CƯƠNG' ? 'gold' : 'light'}>{s.member.rank}</RankTag>
               </div>
-              <div className="truncate text-xs text-ink-dim">{s.member.phoneMasked} · {s.game}</div>
+              <div className="truncate text-xs text-ink-dim">
+                {s.member.phoneMasked} · {s.game}
+              </div>
             </div>
           </div>
           <div className="mt-4 flex items-center gap-4">
@@ -49,17 +65,61 @@ export function PcDetailCard({ pc }: { pc: Pc }) {
               ))}
             </dl>
           </div>
+          {pc.needsHelp && a.onClearHelp ? (
+            <Button className="mt-3" block size="sm" variant="help" icon={<Check className="size-3.5" />} onClick={a.onClearHelp}>
+              Đã hỗ trợ xong
+            </Button>
+          ) : null}
           <div className="mt-3.5 grid grid-cols-2 gap-2">
-            <Button size="sm" variant="play" icon={<Plus className="size-3.5" />}>Gia hạn giờ</Button>
-            <Button size="sm" icon={<ArrowRightLeft className="size-3.5" />}>Chuyển máy</Button>
-            <Button size="sm" icon={<MessageCircle className="size-3.5" />}>Nhắn tin</Button>
-            <Button size="sm" variant="danger" icon={<Power className="size-3.5" />}>Tắt máy</Button>
+            {a.onTopup ? (
+              <Button size="sm" variant="topup" icon={<Wallet className="size-3.5" />} onClick={a.onTopup}>
+                Nạp thêm
+              </Button>
+            ) : null}
+            {a.onMove ? (
+              <Button size="sm" icon={<ArrowRightLeft className="size-3.5" />} onClick={a.onMove}>
+                Chuyển máy
+              </Button>
+            ) : null}
+            {a.onOrder ? (
+              <Button size="sm" icon={<Utensils className="size-3.5" />} onClick={a.onOrder}>
+                Gọi món
+              </Button>
+            ) : null}
+            {a.onStop ? (
+              <Button size="sm" variant="danger" icon={<Power className="size-3.5" />} onClick={a.onStop}>
+                Tắt máy
+              </Button>
+            ) : null}
           </div>
         </>
       ) : (
         <div className="mt-4 text-[13px] text-ink-muted">
           {state === 'reserved' ? `Máy đã được đặt lúc ${pc.reservedAt}.` : state === 'maintenance' ? 'Máy đang bảo trì.' : 'Máy trống, sẵn sàng mở cho khách.'}
-          <Button className="mt-3" block variant="play" size="sm">Mở máy</Button>
+          <div className="mt-3 flex flex-col gap-2">
+            {state === 'idle' && a.onOpen ? (
+              <Button block variant="play" size="sm" icon={<Play className="size-3.5" />} onClick={a.onOpen}>
+                Mở máy
+              </Button>
+            ) : null}
+            {state === 'idle' && a.onSetState ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button size="sm" icon={<CalendarClock className="size-3.5" />} onClick={() => a.onSetState?.('reserved')}>
+                  Đặt máy
+                </Button>
+                {a.noMaintenance ? null : (
+                  <Button size="sm" icon={<Wrench className="size-3.5" />} onClick={() => a.onSetState?.('maintenance')}>
+                    Bảo trì
+                  </Button>
+                )}
+              </div>
+            ) : null}
+            {(state === 'reserved' || (state === 'maintenance' && !a.noMaintenance)) && a.onSetState ? (
+              <Button block size="sm" onClick={() => a.onSetState?.('idle')}>
+                {state === 'reserved' ? 'Huỷ đặt máy' : 'Bảo trì xong'}
+              </Button>
+            ) : null}
+          </div>
         </div>
       )}
     </Card>

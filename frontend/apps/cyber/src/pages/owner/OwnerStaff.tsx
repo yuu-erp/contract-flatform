@@ -4,7 +4,7 @@ import { useOwnerBranches, useOwnerStaff } from '../../data/hooks'
 import type { ModuleKey, Position, StaffMember } from '../../data/types'
 import { BranchPicker, PermissionMatrix, StatePill } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
-import { Avatar, Button, Card, CardBody, CardHeader, Chip, ListRow, Table, Tabs, Td, Th, Tr } from '../../ui'
+import { Avatar, Button, Card, CardBody, CardHeader, Chip, ListRow, Table, Tabs, Td, Th, Tr, Notice } from '../../ui'
 
 type View = 'people' | 'positions' | 'roster'
 
@@ -12,10 +12,12 @@ type View = 'people' | 'positions' | 'roster'
  * Nhân sự theo chi nhánh (ADR 0033): nhân viên → vị trí (quyền theo module) → phân công (ca, vị trí).
  * Manager có mọi quyền ở chi nhánh, không cần ca. Nhân viên chỉ có quyền của vị trí trong ca đang trực.
  */
-export function OwnerStaff() {
+/** `branchId` cố định: Manager dùng lại màn này cho chi nhánh mình (ẩn chọn chi nhánh, không tạo được Manager). */
+export function OwnerStaff({ branchId: fixed }: { branchId?: string } = {}) {
   const branches = useOwnerBranches()
   const { staff, positions, shifts, catalog } = useOwnerStaff()
-  const [branchId, setBranchId] = useState(branches[0]!.id)
+  const [picked, setBranchId] = useState(branches[0]!.id)
+  const branchId = fixed ?? picked
   const [view, setView] = useState<View>('people')
   const branch = branches.find((b) => b.id === branchId)!
   const people = staff.filter((s) => s.branchId === branchId)
@@ -37,7 +39,7 @@ export function OwnerStaff() {
             onChange={setView}
           />
         </PageHead>
-        <BranchPicker branches={branches} value={branchId} onChange={setBranchId} />
+        {fixed ? null : <BranchPicker branches={branches} value={branchId} onChange={setBranchId} />}
         {view === 'people' ? <PeopleTable people={people} positions={branchPositions} shifts={branchShifts} /> : null}
         {view === 'positions' ? (
           <PositionsEditor key={branchId} positions={branchPositions} modules={modules} catalog={catalog} />
@@ -45,7 +47,7 @@ export function OwnerStaff() {
         {view === 'roster' ? <Roster people={people.filter((p) => p.role === 'staff')} positions={branchPositions} shifts={branchShifts} /> : null}
       </ContentPanel>
       <SidePanel>
-        <AddStaffCard branchName={branch.name} />
+        <AddStaffCard key={branchId} branchName={branch.name} managerScope={Boolean(fixed)} />
         <Card>
           <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4" /> Quy tắc quyền</span>} />
           <CardBody className="flex flex-col gap-2 pt-0 text-[12.5px] text-ink-muted">
@@ -256,7 +258,8 @@ function Roster({
   )
 }
 
-function AddStaffCard({ branchName }: { branchName: string }) {
+function AddStaffCard({ branchName, managerScope }: { branchName: string; managerScope?: boolean }) {
+  const [created, setCreated] = useState('')
   const [name, setName] = useState('')
   const [username, setUsername] = useState('')
   const [role, setRole] = useState<'staff' | 'manager'>('staff')
@@ -266,18 +269,29 @@ function AddStaffCard({ branchName }: { branchName: string }) {
       <CardBody className="flex flex-col gap-2.5 pt-0">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Họ tên" className="h-10 rounded-xl border border-edge-soft bg-sunken px-3 text-sm" />
         <input value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} placeholder="Tên đăng nhập" className="h-10 rounded-xl border border-edge-soft bg-sunken px-3 text-sm" />
-        <Tabs
-          items={[
-            { value: 'staff', label: 'Nhân viên' },
-            { value: 'manager', label: 'Manager' },
-          ]}
-          value={role}
-          onChange={setRole}
-        />
+        {managerScope ? null : (
+          <Tabs
+            items={[
+              { value: 'staff', label: 'Nhân viên' },
+              { value: 'manager', label: 'Manager' },
+            ]}
+            value={role}
+            onChange={setRole}
+          />
+        )}
         <ListRow title="Mật khẩu ban đầu" subtitle="Nhân viên đổi ở lần đăng nhập đầu. Không cần ví." />
-        <Button variant="play" disabled={!name || username.length < 3}>
+        <Button
+          variant="play"
+          disabled={!name || username.length < 3}
+          onClick={() => {
+            setCreated(`Đã tạo ${role === 'manager' ? 'Manager' : 'nhân viên'} ${name} (@${username})`)
+            setName('')
+            setUsername('')
+          }}
+        >
           Tạo tài khoản
         </Button>
+        {created ? <Notice>{created}</Notice> : null}
       </CardBody>
     </Card>
   )

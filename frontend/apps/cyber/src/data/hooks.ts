@@ -1,28 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
+import { memberOf, playableSec, STAFF_BRANCH, useCyber, zonePrice } from './store'
+import type { PlayerSession } from './types'
 import {
   ALERTS,
   BRANCHES,
-  buildPcs,
   FOODS,
   GAME_SHARES,
   GAMES,
   HOURLY,
   PLAYER,
-  PLAYER_SESSION,
-  REQUESTS,
   SHIFT,
   VOUCHER_SHOP,
   VOUCHERS,
-  WALLET_TX,
   ZONES,
 } from './mock'
 import {
-  AUDIT,
   BRANCH_DETAILS,
   BRANCH_REVENUE,
   CAMPAIGNS,
-  CLOSEOUTS,
-  MEMBERS,
   MODULE_REVENUE,
   PERMISSION_CATALOG,
   POSITIONS,
@@ -43,27 +38,47 @@ export function useOwnerOverview() {
 }
 
 export function useBranchFloor(branchId: string) {
-  const pcs = useMemo(() => buildPcs(branchId === 'q1' ? 21 : 7), [branchId])
+  const { state } = useCyber()
+  const pcs = state.floors[branchId] ?? EMPTY
   return { zones: ZONES, pcs, shift: SHIFT }
 }
+const EMPTY: never[] = []
 
 /** Chi nhánh manager được giao (hiện 3 chi nhánh đầu) và ca đang chạy. */
 export function useManagerScope() {
   return { branches: BRANCHES.slice(0, 3), shift: SHIFT, shiftRevenue: 5_100_000 }
 }
 
-export function useCustomerRequests() {
-  return REQUESTS
+/** Yêu cầu từ khách của một chi nhánh (mặc định chi nhánh của quầy demo). */
+export function useCustomerRequests(branchId = STAFF_BRANCH) {
+  const { state } = useCyber()
+  return useMemo(() => state.requests.filter((r) => (r.branchId ?? STAFF_BRANCH) === branchId), [state.requests, branchId])
 }
 
 /** Dữ liệu của người chơi đang đăng nhập (app webview). */
 export function usePlayer() {
+  const { state } = useCyber()
+  const { memberId, branchId, pcId } = state.player
+  const player = memberOf(state, memberId) ?? { ...PLAYER, points: 0, lastVisit: '', homeBranch: branchId, buckets: [] }
+  const pc = pcId ? state.floors[branchId]?.find((p) => p.id === pcId) : undefined
+  const session: PlayerSession | null = pc?.session
+    ? {
+        pcId: pc.id,
+        zoneName: ZONES.find((z) => z.id === pc.zoneId)?.name ?? pc.zoneId,
+        pricePerHour: zonePrice(pc.zoneId),
+        startedAt: pc.session.startedAt,
+        usedSec: pc.session.elapsedSec,
+        remainingSec: playableSec(player.mainBalance, zonePrice(pc.zoneId)),
+      }
+    : null
   return {
-    player: PLAYER,
-    session: PLAYER_SESSION,
+    player,
+    session,
+    branchId,
+    language: state.player.language,
     recentGames: GAMES.filter((g) => g.lastPlayed),
     foods: FOODS,
-    walletTx: WALLET_TX,
+    walletTx: state.walletTx[memberId] ?? [],
     vouchers: VOUCHERS,
     voucherShop: VOUCHER_SHOP,
   }
@@ -97,7 +112,8 @@ export function useOwnerStaff() {
 }
 
 export function useOwnerShifts() {
-  return { shifts: SHIFTS, staff: STAFF, positions: POSITIONS, closeouts: CLOSEOUTS, branches: BRANCH_DETAILS }
+  const { state } = useCyber()
+  return { shifts: SHIFTS, staff: STAFF, positions: POSITIONS, closeouts: state.closeouts, branches: BRANCH_DETAILS }
 }
 
 export function useOwnerRevenue() {
@@ -105,7 +121,7 @@ export function useOwnerRevenue() {
 }
 
 export function useOwnerMembers() {
-  return MEMBERS
+  return useCyber().state.members
 }
 
 export function useOwnerPricing() {
@@ -117,5 +133,5 @@ export function useOwnerCampaigns() {
 }
 
 export function useOwnerAudit() {
-  return AUDIT
+  return useCyber().state.audit
 }

@@ -1,16 +1,20 @@
 import { Moon, Package, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { actorFor, useCyber } from '../../data/store'
 import { formatVnd } from '../../data/format'
 import { useOwnerBranches, useOwnerPricing } from '../../data/hooks'
 import { BranchPicker, StatePill } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
-import { Button, Card, CardBody, CardHeader, ListRow, Table, Td, Th, Toggle, Tr } from '../../ui'
+import { Button, Card, CardBody, CardHeader, ListRow, Table, Td, Th, Toggle, Tr, Notice } from '../../ui'
 
 /** Bảng giá giờ theo khu từng chi nhánh, giá đêm, gói giờ (module NET). Sửa giá là quyền chỉ Manager trở lên. */
-export function OwnerPricing() {
+export function OwnerPricing({ branchId: fixed }: { branchId?: string } = {}) {
+  const { actions } = useCyber()
+  const [saved, setSaved] = useState('')
   const branches = useOwnerBranches()
   const { plans, packages, zones } = useOwnerPricing()
-  const [branchId, setBranchId] = useState(branches[0]!.id)
+  const [picked, setBranchId] = useState(branches[0]!.id)
+  const branchId = fixed ?? picked
   const [edits, setEdits] = useState<Record<string, number>>({})
   const rows = plans.filter((p) => p.branchId === branchId)
   const [pkgs, setPkgs] = useState(packages)
@@ -18,11 +22,22 @@ export function OwnerPricing() {
     <>
       <ContentPanel>
         <PageHead title="Bảng giá & gói giờ">
-          <Button size="sm" variant="play" disabled={!Object.keys(edits).length}>
+          <Button
+            size="sm"
+            variant="play"
+            disabled={!Object.keys(edits).length}
+            onClick={() => {
+              const detail = Object.entries(edits).map(([k, v]) => `${k.split(':')[1]} ${v.toLocaleString('vi-VN')}đ/giờ`).join(', ')
+              actions.note(actorFor(fixed), branchId, 'config', 'Sửa bảng giá', detail)
+              setSaved(`Đã lưu: ${detail}`)
+              setEdits({})
+            }}
+          >
             Lưu bảng giá
           </Button>
         </PageHead>
-        <BranchPicker branches={branches} value={branchId} onChange={setBranchId} />
+        {fixed ? null : <BranchPicker branches={branches} value={branchId} onChange={setBranchId} />}
+        {saved ? <Notice>{saved}</Notice> : null}
         <Card>
           <CardHeader title="Giá giờ chơi" extra={<span className="text-xs text-ink-dim">Đã gồm thuế</span>} />
           <Table>

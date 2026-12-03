@@ -1,31 +1,47 @@
 import { Bell, BellRing, ClipboardCheck, MessageCircle, MonitorPlay, ScanLine, UserPlus, Utensils, Wallet } from 'lucide-react'
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { formatVnd } from '../../data/format'
+import { useCustomerRequests } from '../../data/hooks'
+import { STAFF_ACTOR, STAFF_BRANCH, useCyber } from '../../data/store'
 import { DashboardLayout } from '../../layout/DashboardLayout'
 import { IconCluster, InfoPill, Kbd, SearchInput, UserChip, type NavSection } from '../../ui'
 
-const NAV: NavSection[] = [
-  {
-    items: [
-      { to: '/staff', label: 'Quầy', icon: MonitorPlay, end: true },
-      { to: '/staff/requests', label: 'Yêu cầu', icon: BellRing, badge: 4 },
-      { to: '/staff/topup', label: 'Nạp tiền', icon: Wallet },
-      { to: '/staff/orders', label: 'Gọi món', icon: Utensils, badge: 1 },
-      { to: '/staff/members', label: 'Hội viên', icon: UserPlus },
-      { to: '/staff/shift', label: 'Ca của tôi', icon: ClipboardCheck },
-    ],
-  },
-]
+/** Nhân viên quầy demo: chi nhánh, người thao tác, ca. Chỉ thao tác được khi đang trong ca (quyền theo vị trí trong ca). */
+export function useStaff() {
+  const { state } = useCyber()
+  return { branchId: STAFF_BRANCH, actor: STAFF_ACTOR, duty: state.duty, onDuty: state.duty.status !== 'off' }
+}
 
 export function StaffLayout() {
   const [q, setQ] = useState('')
+  const { state } = useCyber()
+  const { duty, onDuty } = useStaff()
+  const requests = useCustomerRequests()
+  const newOrders = state.orders.filter((o) => o.branchId === STAFF_BRANCH && o.status === 'placed').length
+  const nav: NavSection[] = [
+    {
+      items: [
+        { to: '/staff', label: 'Quầy', icon: MonitorPlay, end: true },
+        { to: '/staff/requests', label: 'Yêu cầu', icon: BellRing, badge: requests.length || undefined },
+        { to: '/staff/topup', label: 'Nạp tiền', icon: Wallet },
+        { to: '/staff/orders', label: 'Gọi món', icon: Utensils, badge: newOrders || undefined },
+        { to: '/staff/members', label: 'Hội viên', icon: UserPlus },
+        { to: '/staff/shift', label: 'Ca của tôi', icon: ClipboardCheck },
+      ],
+    },
+  ]
   return (
     <DashboardLayout
-      nav={NAV}
+      nav={nav}
       topbar={
         <>
-          <UserChip name="Bảo Anh" tag="STAFF" subtitle="Cyber Quận 1 · ca chiều" gradient="linear-gradient(135deg,#4ade80,#16a34a)" />
+          <UserChip
+            name="Bảo Anh"
+            tag="STAFF"
+            subtitle={`Cyber Quận 1 · ${onDuty ? duty.shiftName.toLowerCase() : 'ngoài ca'}`}
+            gradient="linear-gradient(135deg,#4ade80,#16a34a)"
+          />
           <SearchInput
             value={q}
             onChange={setQ}
@@ -35,10 +51,16 @@ export function StaffLayout() {
             className="h-11 w-[440px] shrink-0 border-[1.5px] border-white/35"
           />
           <div className="flex-1" />
-          <InfoPill items={[{ label: 'Tiền mặt đang giữ:', value: formatVnd(1_420_000), tone: 'play' }]} />
+          {onDuty ? (
+            <InfoPill items={[{ label: 'Tiền mặt đang giữ:', value: formatVnd(duty.drawer.opening + duty.drawer.cash), tone: 'play' }]} />
+          ) : (
+            <Link to="/staff/shift">
+              <InfoPill items={[{ label: 'Chưa vào ca', value: 'Vào ca →', tone: 'warn' }]} />
+            </Link>
+          )}
           <IconCluster
             items={[
-              { icon: Bell, label: 'Thông báo', dot: true },
+              { icon: Bell, label: 'Thông báo', dot: requests.length > 0 },
               { icon: MessageCircle, label: 'Tin nhắn' },
             ]}
           />

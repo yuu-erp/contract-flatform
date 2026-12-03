@@ -2,15 +2,17 @@ import { Ban, KeyRound, ShieldCheck, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { formatVnd } from '../../data/format'
 import { branchName, useOwnerMembers } from '../../data/hooks'
+import { actorFor, useCyber } from '../../data/store'
 import type { MemberRow } from '../../data/types'
 import { StatePill } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
-import { Avatar, Button, Card, CardBody, CardHeader, ListRow, RankTag, SearchInput, Table, Tabs, Td, Th, Tr } from '../../ui'
+import { Avatar, Button, Card, CardBody, CardHeader, ListRow, RankTag, SearchInput, Table, Tabs, Td, Th, Tr, Notice } from '../../ui'
 
 type RankFilter = 'all' | 'ĐỒNG' | 'BẠC' | 'VÀNG' | 'KIM CƯƠNG'
 
 /** Hội viên của agent (AgentUserRegistry + Ledger + Loyalty): số dư theo túi chi nhánh, điểm, hạng, trạng thái. */
-export function OwnerMembers() {
+/** `branchId` cố định: Manager xem hội viên, thao tác ghi tên Manager và chi nhánh của mình. */
+export function OwnerMembers({ branchId: fixed }: { branchId?: string } = {}) {
   const members = useOwnerMembers()
   const [q, setQ] = useState('')
   const [rank, setRank] = useState<RankFilter>('all')
@@ -77,14 +79,18 @@ export function OwnerMembers() {
         </Card>
       </ContentPanel>
       <SidePanel>
-        <MemberDetail key={selected.id} m={selected} />
+        <MemberDetail key={selected.id} m={selected} fixed={fixed} />
       </SidePanel>
     </>
   )
 }
 
-function MemberDetail({ m }: { m: MemberRow }) {
-  const [blocked, setBlocked] = useState(Boolean(m.blocked))
+function MemberDetail({ m, fixed }: { m: MemberRow; fixed?: string }) {
+  const { actions } = useCyber()
+  const blocked = Boolean(m.blocked)
+  const [msg, setMsg] = useState('')
+  const actor = actorFor(fixed)
+  const branch = fixed ?? m.homeBranch
   return (
     <>
       <Card>
@@ -109,11 +115,23 @@ function MemberDetail({ m }: { m: MemberRow }) {
       <Card>
         <CardHeader title="Thao tác" />
         <CardBody className="flex flex-col gap-2 pt-0">
-          <Button block icon={<KeyRound className="size-4" />}>Đặt lại mật khẩu</Button>
-          <Button block icon={<ShieldCheck className="size-4" />}>Cấp OTP đăng nhập</Button>
-          <Button block variant={blocked ? 'glass' : 'danger'} icon={<Ban className="size-4" />} onClick={() => setBlocked(!blocked)}>
+          <Button
+            block
+            icon={<KeyRound className="size-4" />}
+            onClick={() => {
+              actions.resetPassword(m.id, branch, actor)
+              setMsg(`Đã gửi mật khẩu tạm cho ${m.name}`)
+            }}
+          >
+            Đặt lại mật khẩu
+          </Button>
+          <Button block icon={<ShieldCheck className="size-4" />} onClick={() => setMsg(`OTP: ${actions.issueOtp(m.id, branch, actor)} · hạn 10 phút`)}>
+            Cấp OTP đăng nhập
+          </Button>
+          <Button block variant={blocked ? 'glass' : 'danger'} icon={<Ban className="size-4" />} onClick={() => actions.setBlocked(m.id, !blocked, branch, actor)}>
             {blocked ? 'Mở chặn' : 'Chặn khách'}
           </Button>
+          {msg ? <Notice>{msg}</Notice> : null}
           <p className="text-[11.5px] text-ink-dim">Chặn / mở cần lý do và chỉ Manager trở lên làm được. Mọi thao tác được ghi nhật ký.</p>
         </CardBody>
       </Card>

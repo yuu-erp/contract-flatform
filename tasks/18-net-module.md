@@ -131,6 +131,7 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
   - [x] `@meta-platform/chain`: sinh `ResourceContract`, `NetCatalogContract`, `NetSessionsContract`; `fetchBranchFloor(reader, branchId)` + `createMockNetFloor` (test `net-floor.test.ts`).
   - [x] Cyber: `PERMISSION_CATALOG.net` theo bit chốt 0..7 (0xFF / 0xE0).
   - [ ] **Chặn:** `apps/cyber` chưa có lớp ví / provider (`fiai-sdk`, `ContractsProvider`, react-query) như `apps/agent`. Thêm phụ thuộc `@meta-platform/chain` vào cyber phải sửa lockfile quanh đường dẫn `fiai-sdk` local — cần người dùng chạy `pnpm install` trên máy mình. Sau đó `useBranchFloor` chỉ cần gọi `fetchBranchFloor(new NetCatalogContract…, …)` và ánh xạ sang `Pc` (thông tin hội viên lấy từ AgentUserRegistry + `Ledger.balanceOf`).
+  - [x] Luồng UI đủ 4 vai trò trên kho demo dùng chung `apps/cyber/src/data/store.tsx`: mỗi action ghi hàm contract tương ứng (`startByStaff`, `stop`/`stopByStaff`, `move`, `setStationState`, `refund`, `registerDevice`/`setSigner`/`setDeviceStatus`, Duty `checkIn`/`checkOut`, nạp ví, IQR gọi món). Khi nối chain chỉ thay thân action + hook. Test xuyên vai trò `apps/cyber/test/flows.test.tsx`.
 - [x] `pnpm -r build && pnpm -r lint && pnpm -r test` xanh. Không commit thay đổi `@metanodejs/fiai-sdk` trong `package.json` / lockfile.
 
 ---

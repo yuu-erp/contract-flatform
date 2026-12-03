@@ -2,6 +2,7 @@ import { AlarmClock, ArrowRightLeft, CalendarDays, Check, Plus, TimerReset } fro
 import { useState } from 'react'
 import { formatVnd } from '../../data/format'
 import { branchName, useOwnerShifts } from '../../data/hooks'
+import { actorFor, useCyber } from '../../data/store'
 import type { CashCloseout, StaffMember, WorkShift } from '../../data/types'
 import { BranchPicker, StatePill } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
@@ -13,9 +14,10 @@ const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
  * Ca & đối soát (ADR 0033 + docs/08 mục 5): ca lặp theo thứ, ai đang trực / tăng ca / chờ giao ca,
  * đối soát két cuối ca (người nhận ca xác nhận, chủ agent / Manager duyệt chênh lệch).
  */
-export function OwnerShifts() {
+export function OwnerShifts({ branchId: fixed }: { branchId?: string } = {}) {
   const { shifts, staff, positions, closeouts, branches } = useOwnerShifts()
-  const [branchId, setBranchId] = useState('all')
+  const [picked, setBranchId] = useState('all')
+  const branchId = fixed ?? picked
   const inBranch = <T extends { branchId: string }>(xs: T[]) => (branchId === 'all' ? xs : xs.filter((x) => x.branchId === branchId))
   const onDuty = inBranch(staff).filter((s) => s.onDuty)
   const overtime = onDuty.filter((s) => (s.onDuty?.overtimeMin ?? 0) > 0)
@@ -29,7 +31,7 @@ export function OwnerShifts() {
     <>
       <ContentPanel>
         <PageHead title="Ca & đối soát">
-          <BranchPicker branches={branches} value={branchId} onChange={setBranchId} withAll />
+          {fixed ? null : <BranchPicker branches={branches} value={branchId} onChange={setBranchId} withAll />}
         </PageHead>
 
         <div className="grid grid-cols-4 gap-3.5">
@@ -75,7 +77,7 @@ export function OwnerShifts() {
             </thead>
             <tbody>
               {inBranch(closeouts).map((c) => (
-                <CloseoutRow key={c.id} c={c} />
+                <CloseoutRow key={c.id} c={c} fixed={fixed} />
               ))}
             </tbody>
           </Table>
@@ -140,8 +142,9 @@ function DutyRow({ s, shift, position }: { s: StaffMember; shift: string; positi
   )
 }
 
-function CloseoutRow({ c }: { c: CashCloseout }) {
-  const [approved, setApproved] = useState(c.status === 'approved')
+function CloseoutRow({ c, fixed }: { c: CashCloseout; fixed?: string }) {
+  const { actions } = useCyber()
+  const approved = c.status === 'approved'
   const delta = c.counted - c.expected
   return (
     <Tr>
@@ -163,7 +166,7 @@ function CloseoutRow({ c }: { c: CashCloseout }) {
         {approved ? (
           <StatePill tone="play">Đã duyệt</StatePill>
         ) : (
-          <Button size="sm" variant="play" icon={<Check className="size-3.5" />} onClick={() => setApproved(true)}>
+          <Button size="sm" variant="play" icon={<Check className="size-3.5" />} onClick={() => actions.approveCloseout(c.id, actorFor(fixed))}>
             Duyệt
           </Button>
         )}

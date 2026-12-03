@@ -3,11 +3,13 @@ import { createContext, use, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { formatVnd } from '../../data/format'
 import { useManagerScope } from '../../data/hooks'
+import { useCyber } from '../../data/store'
 import type { Branch } from '../../data/types'
 import { DashboardLayout } from '../../layout/DashboardLayout'
 import { IconCluster, InfoPill, UserChip, type NavSection } from '../../ui'
 
-const NAV: NavSection[] = [
+function buildNav(b: { topups: number; orders: number; maintenance: number }): NavSection[] {
+  return [
   {
     title: 'Chi nhánh',
     items: [
@@ -22,13 +24,14 @@ const NAV: NavSection[] = [
     items: [
       { to: '/manager/shifts', label: 'Ca làm', icon: ClipboardCheck },
       { to: '/manager/staff', label: 'Nhân viên', icon: Users },
-      { to: '/manager/topups', label: 'Nạp & thu tiền', icon: Wallet, badge: 3 },
-      { to: '/manager/orders', label: 'Đơn món', icon: Utensils, badge: 2 },
+      { to: '/manager/topups', label: 'Nạp & thu tiền', icon: Wallet, badge: b.topups || undefined },
+      { to: '/manager/orders', label: 'Đơn món', icon: Utensils, badge: b.orders || undefined },
       { to: '/manager/pricing', label: 'Bảng giá', icon: Tags },
-      { to: '/manager/maintenance', label: 'Bảo trì', icon: Wrench, badge: 2 },
+      { to: '/manager/maintenance', label: 'Bảo trì', icon: Wrench, badge: b.maintenance || undefined },
     ],
   },
-]
+  ]
+}
 
 /** Chi nhánh manager đang xem, dùng chung cho các trang con. */
 const BranchContext = createContext<string>('')
@@ -58,10 +61,16 @@ function BranchSwitcher({ branches, value, onChange }: { branches: Branch[]; val
 export function ManagerLayout() {
   const { branches, shift, shiftRevenue } = useManagerScope()
   const [branchId, setBranchId] = useState(branches[0]!.id)
+  const { state } = useCyber()
+  const nav = buildNav({
+    topups: state.requests.filter((r) => (r.branchId ?? 'q1') === branchId && r.kind === 'topup').length + state.closeouts.filter((c) => c.branchId === branchId && c.status === 'pending').length,
+    orders: state.orders.filter((o) => o.branchId === branchId && o.status === 'placed').length,
+    maintenance: (state.floors[branchId] ?? []).filter((p) => p.status === 'maintenance').length,
+  })
   return (
     <BranchContext value={branchId}>
       <DashboardLayout
-        nav={NAV}
+        nav={nav}
         topbar={
           <>
             <UserChip name="Minh Trí" tag="MANAGER" subtitle={`Quản lý ${branches.length} chi nhánh`} gradient="linear-gradient(135deg,#60a5fa,#22d3ee)" />

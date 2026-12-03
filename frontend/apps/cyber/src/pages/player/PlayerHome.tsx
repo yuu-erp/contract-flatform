@@ -1,19 +1,27 @@
-import { Coins, Gift, Headset, Monitor, Plus, Wallet } from 'lucide-react'
+import { Coins, Gift, Headset, LogOut, Monitor, Plus, Wallet } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatHm, formatHms, formatNumber } from '../../data/format'
 import { useCountdown, usePlayer } from '../../data/hooks'
+import { useCyber } from '../../data/store'
 import { PromoCard, RecentGameRow } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
-import { AvatarStack, Button, Card, CardBody, CardHeader, RingProgress, StatTile } from '../../ui'
+import { AvatarStack, Button, Card, CardBody, CardHeader, Dialog, Field, Notice, RingProgress, StatTile, TextInput } from '../../ui'
+import { t } from './i18n'
 
 export function PlayerHome() {
-  const { player, session, recentGames } = usePlayer()
-  const left = useCountdown(session.remainingSec)
+  const { player, session, recentGames, language } = usePlayer()
+  const { actions } = useCyber()
+  const left = useCountdown(session?.remainingSec ?? 0)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [endOpen, setEndOpen] = useState(false)
+  const [sent, setSent] = useState('')
+  if (!session) return null
   const total = session.usedSec + session.remainingSec
   return (
     <>
       <ContentPanel>
-        <PageHead title={`Xin chào, ${player.name}`} meta={`Đang chơi tại ${session.pcId} · ${session.zoneName}`} />
+        <PageHead title={`${t(language, 'hello')}, ${player.name}`} meta={`Đang chơi tại ${session.pcId} · ${session.zoneName}`} />
 
         <div className="grid grid-cols-3 gap-3.5">
           <StatTile icon={<Wallet className="size-6" />} tone="reserve" label="Ví chính" value={`${formatNumber(player.mainBalance)} xu`} delta="Trừ theo giờ chơi" deltaTone="neutral" />
@@ -38,9 +46,13 @@ export function PlayerHome() {
                     Nạp thêm giờ
                   </Button>
                 </Link>
-                <Button block icon={<Headset className="size-4" />}>
-                  Gọi nhân viên
+                <Button block icon={<Headset className="size-4" />} onClick={() => setHelpOpen(true)}>
+                  {t(language, 'callStaff')}
                 </Button>
+                <Button block variant="danger" icon={<LogOut className="size-4" />} onClick={() => setEndOpen(true)}>
+                  {t(language, 'endSession')}
+                </Button>
+                {sent ? <Notice>{sent}</Notice> : null}
               </div>
             </CardBody>
           </Card>
@@ -76,6 +88,64 @@ export function PlayerHome() {
           </ul>
         </Card>
       </SidePanel>
+      {helpOpen ? <HelpDialog onClose={() => setHelpOpen(false)} onSent={() => setSent('Đã gọi quầy, nhân viên sẽ tới máy.')} /> : null}
+      {endOpen ? (
+        <Dialog
+          open
+          title="Kết thúc phiên?"
+          onClose={() => setEndOpen(false)}
+          footer={
+            <>
+              <Button onClick={() => setEndOpen(false)}>Chơi tiếp</Button>
+              <Button variant="danger" onClick={() => actions.playerLogout()}>
+                Đăng xuất & khoá máy
+              </Button>
+            </>
+          }
+        >
+          <p className="text-[13px] text-ink-muted">Máy tính tiền tới phút hiện tại rồi khoá lại. Số dư còn lại giữ trong ví để lần sau chơi tiếp.</p>
+        </Dialog>
+      ) : null}
     </>
+  )
+}
+
+function HelpDialog({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
+  const { actions } = useCyber()
+  const [note, setNote] = useState('')
+  const quick = ['Không vào được game', 'Máy chậm / giật', 'Tai nghe, chuột lỗi', 'Cần tư vấn nạp tiền']
+  return (
+    <Dialog
+      open
+      title="Gọi nhân viên"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Huỷ</Button>
+          <Button
+            variant="help"
+            disabled={!note.trim()}
+            onClick={() => {
+              actions.playerRequest({ kind: 'help', note: note.trim() })
+              onSent()
+              onClose()
+            }}
+          >
+            Gửi
+          </Button>
+        </>
+      }
+    >
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {quick.map((q) => (
+          <Button key={q} size="sm" onClick={() => setNote(q)}>
+            {q}
+          </Button>
+        ))}
+      </div>
+      <Field label="Nội dung">
+        <TextInput aria-label="Nội dung hỗ trợ" value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+    </Dialog>
   )
 }

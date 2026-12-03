@@ -2,8 +2,9 @@ import { ArrowUpDown } from 'lucide-react'
 import { useState } from 'react'
 import { formatNumber } from '../../data/format'
 import { usePlayer } from '../../data/hooks'
+import { useCyber } from '../../data/store'
 import { WalletTxRow } from '../../domain'
-import { Button, Card, cn } from '../../ui'
+import { Button, Card, Notice, cn } from '../../ui'
 import { ContentPanel, PageHead } from '../../layout/DashboardLayout'
 
 /** Tỉ giá nạp: 1 VND = 1 xu (cấu hình theo quán sau). */
@@ -29,7 +30,10 @@ function AmountField({ label, value, unit, onChange }: { label: string; value: s
 }
 
 export function TopUpView() {
-  const { player, walletTx } = usePlayer()
+  const { player, walletTx, session } = usePlayer()
+  const { state, actions } = useCyber()
+  const [sent, setSent] = useState('')
+  const pending = state.requests.filter((r) => r.kind === 'topup' && session && r.pcId === session.pcId)
   const [amount, setAmount] = useState('')
   const [method, setMethod] = useState<'cash' | 'bank'>('cash')
   const vnd = Number(amount || 0)
@@ -66,9 +70,31 @@ export function TopUpView() {
               </button>
             ))}
           </div>
-          <Button className="mt-5" size="lg" variant="topup" block disabled={vnd <= 0}>
+          <Button
+            className="mt-5"
+            size="lg"
+            variant="topup"
+            block
+            disabled={vnd <= 0 || !session}
+            onClick={() => {
+              actions.playerRequest({ kind: 'topup', amount: vnd, method: method === 'cash' ? 'cash' : 'transfer' })
+              setSent(method === 'cash' ? `Đã gửi yêu cầu nạp ${formatNumber(vnd)} ₫. Mang tiền ra quầy để nhân viên xác nhận.` : `Đã gửi yêu cầu nạp ${formatNumber(vnd)} ₫. Chuyển khoản kèm mã nạp, quầy xác nhận khi tiền vào.`)
+              setAmount('')
+            }}
+          >
             Gửi yêu cầu nạp
           </Button>
+          {sent ? (
+            <div className="mt-3">
+              <Notice>{sent}</Notice>
+            </div>
+          ) : null}
+          {pending.length ? (
+            <div className="mt-3 text-[12.5px] text-ink-muted">
+              Đang chờ quầy xác nhận:{' '}
+              {pending.map((r) => (r.kind === 'topup' ? `${formatNumber(r.amount)} ₫ (mã ${r.ref})` : '')).join(', ')}
+            </div>
+          ) : null}
         </Card>
         <Card className="min-w-0 p-5">
           <h2 className="text-lg font-extrabold">Lịch sử giao dịch</h2>

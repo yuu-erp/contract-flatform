@@ -206,3 +206,61 @@ export type AuditEntry = {
   action: string
   detail: string
 }
+
+// ─── Kho demo dùng chung các vai trò (src/data/store.tsx) ───────────────
+
+/** Đơn món (IQR): đặt từ máy khách hoặc quầy, trả bằng ví. */
+export type OrderStatus = 'placed' | 'preparing' | 'served' | 'cancelled'
+
+export type Order = {
+  id: string
+  branchId: string
+  pcId: string
+  memberId: string
+  memberName: string
+  items: { foodId: string; name: string; qty: number; price: number }[]
+  total: number
+  status: OrderStatus
+  at: string
+  by: 'player' | 'staff'
+}
+
+/** Lý do đóng phiên — khớp `INetSessions.CloseReason`. */
+export type CloseReason = 'customer' | 'staff' | 'out_of_balance' | 'stale'
+
+/** Phiên đã đóng (bản thật: FullDB `net_sessions` + event `SessionClosed`). */
+export type SessionLog = {
+  id: string
+  branchId: string
+  pcId: string
+  memberId: string
+  memberName: string
+  startedAt: string
+  endedAt: string
+  durationSec: number
+  charged: number
+  refunded: number
+  reason: CloseReason
+}
+
+/** Thiết bị (T2 Resource): máy trạm có khoá ký riêng. */
+export type Device = {
+  id: string
+  branchId: string
+  label: string
+  zoneId: string
+  signer: string
+  status: 'active' | 'disabled'
+}
+
+/** Ca của nhân viên đang đăng nhập quầy (Duty + két PaymentAccounts). */
+export type MyDuty = {
+  status: 'off' | 'on' | 'handover'
+  since?: string
+  shiftName: string
+  positionName: string
+  handoverTo?: string
+  drawer: { open: boolean; opening: number; cash: number; transfer: number; txCount: number }
+}
+
+export type Language = 'vi' | 'en'
