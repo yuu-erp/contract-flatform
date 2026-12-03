@@ -168,7 +168,14 @@ contract NetSessionsTest is NetFixture {
         vm.warp(block.timestamp + 45 minutes);
         vm.prank(pc1);
         net.heartbeat(dev1);
-        assertEq(net.getSession(_sid()).chargedUntil, start + 10 minutes);
+        INetSessions.Session memory s = net.getSession(_sid());
+        assertEq(s.charged, 1666, "chi 10 phut");
+        assertEq(s.chargedUntil, block.timestamp, "bo qua 35 phut con lai, khong tinh don");
+        assertGt(start, 0);
+        vm.warp(block.timestamp + 1 minutes);
+        vm.prank(pc1);
+        net.heartbeat(dev1);
+        assertEq(net.getSession(_sid()).charged, 1666 + 166);
     }
 
     function test_outOfBalance_closesSession() public {
