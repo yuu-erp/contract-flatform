@@ -127,7 +127,7 @@ Phiên đóng: xoá khỏi storage, ghi FullDB `net_sessions` (máy, khách, chi
 
 **Tính tiền:**
 - Đơn vị: **phút**, giá theo khu tại thời điểm tính; mỗi lần trừ `walletSpend` với `refId = keccak256(sessionId, seq)` → không trừ trùng.
-- Giờ chơi chưa đủ phút cộng dồn sang lần sau (không làm tròn lên mỗi heartbeat).
+- Giờ chơi chưa đủ phút cộng dồn sang lần sau (không làm tròn lên mỗi heartbeat). Phần xu lẻ (giá không chia hết cho 60) cũng giữ trong phiên (`rem`) và cộng vào lần sau: tổng thu luôn bằng `floor(Σ phút × giá / 60)` — 2 giờ ở 10.000 xu/giờ thu đúng 20.000.
 - `MAX_CHUNK` bảo đảm: NET bị tạm dừng / máy mất mạng lâu thì **không** tính dồn quá 10 phút khi chạy lại; phần vượt được bỏ qua hẳn (`chargedUntil` nhảy tới thời điểm tính), lần sau không trừ bù. Máy trạm là khoá của chủ quán nên việc "cố tình heartbeat thưa" chỉ làm chủ quán thiệt, và `closeStale` vẫn đóng được sau 3 phút im.
 - Thuế: Ledger tách theo thuế suất chi nhánh (giá đã gồm thuế).
 

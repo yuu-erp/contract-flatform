@@ -26,7 +26,7 @@ contract RecordingHook {
 }
 
 /// @notice Phiên chơi NET: mở (khách ký / nhân viên), tính tiền theo phút, hết tiền, máy treo, chuyển máy, hoàn tiền.
-///         Giá khu Standard 10.000 xu/giờ → 1 phút = 166 xu (làm tròn xuống theo số phút của mỗi lần tính).
+///         Giá khu Standard 10.000 xu/giờ → 1 phút = 166,67 xu; phần xu lẻ giữ trong phiên và cộng vào lần tính sau.
 contract NetSessionsTest is NetFixture {
     function _sid() internal view returns (uint64) {
         return net.sessionOfDevice(dev1);
@@ -157,7 +157,7 @@ contract NetSessionsTest is NetFixture {
         net.heartbeat(dev1);
         s = net.getSession(_sid());
         assertEq(s.chargedUntil, start + 6 minutes);
-        assertEq(s.charged, 833 + 166);
+        assertEq(s.charged, 1000, "6 phut = 1.000: phan xu le 0,33 cua lan truoc duoc cong");
         assertEq(_netGross(), s.charged, "doanh thu NET o Ledger = tong da tru");
     }
 
@@ -175,7 +175,7 @@ contract NetSessionsTest is NetFixture {
         vm.warp(block.timestamp + 1 minutes);
         vm.prank(pc1);
         net.heartbeat(dev1);
-        assertEq(net.getSession(_sid()).charged, 1666 + 166);
+        assertEq(net.getSession(_sid()).charged, 1666 + 167);
     }
 
     function test_outOfBalance_closesSession() public {
@@ -244,7 +244,7 @@ contract NetSessionsTest is NetFixture {
         vm.warp(block.timestamp + 40 minutes);
         vm.prank(stranger);
         net.closeStale(dev1);
-        assertEq(ledger.balanceOf(a, teo), 100_000 - 333 - 166, "chi them 1 phut sau lan heartbeat cuoi");
+        assertEq(ledger.balanceOf(a, teo), 100_000 - 500, "chi them 1 phut sau lan heartbeat cuoi");
     }
 
     // ─── Chuyển máy, hoàn tiền ──────────────────────────────────────────

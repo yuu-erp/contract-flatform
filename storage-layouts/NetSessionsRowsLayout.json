@@ -58,5 +58,11 @@
   3,
   0,
   "uint128"
+ ],
+ [
+  "sessionRow.rem",
+  3,
+  16,
+  "uint8"
  ]
 ]

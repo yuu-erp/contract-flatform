@@ -71,8 +71,8 @@ contract NetDeadTest is NetFixture {
         vm.warp(block.timestamp + 1 minutes);
         vm.prank(pc1);
         net.heartbeat(dev1);
-        assertEq(net.getSession(id).charged, 1666 + 166);
-        assertEq(ledger.balanceOf(a, teo), 130_000 - 1666 - 166);
+        assertEq(net.getSession(id).charged, 1666 + 167); // 167 = 166,67 + phần lẻ 0,67 của lần trước
+        assertEq(ledger.balanceOf(a, teo), 130_000 - 1666 - 167);
     }
 
     /// @dev Máy bị dừng quá lâu thì ai cũng đóng được sau khi NET mở lại; chỉ tính tới lần heartbeat cuối + 1 phút.

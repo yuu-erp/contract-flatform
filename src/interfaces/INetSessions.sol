@@ -24,6 +24,7 @@ interface INetSessions {
         uint64 lastBeat;
         uint32 seq; // số lần trừ ví (refId = keccak(sessionId, seq))
         uint128 charged; // tổng đã trừ
+        uint8 rem; // phần lẻ chưa thu, đơn vị xu/60 (< 60)
     }
 
     /// @notice Bản ghi FullDB của phiên đã đóng. Chỉ nối thêm trường vào cuối.

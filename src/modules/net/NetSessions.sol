@@ -264,13 +264,17 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
         uint256 minutes_ = (end - from) / 60;
         if (minutes_ == 0) return false;
         uint256 price = $.catalog.priceAt(s.deviceId, from);
-        uint256 amount = minutes_ * price / 60;
+        // Phần lẻ (xu × 60) của lần trước cộng vào lần này: tổng thu = floor(Σ phút × giá / 60), không mất lẻ mỗi lần.
+        uint256 x = minutes_ * price + s.rem;
         uint256 bal = $.ledger.balanceOf(s.agentId, s.account);
-        if (amount > bal) {
-            minutes_ = bal * 60 / price;
-            amount = minutes_ * price / 60;
+        if (x / 60 > bal) {
+            // số phút lớn nhất còn đủ tiền: (m × giá + rem) / 60 ≤ bal
+            minutes_ = (bal * 60 + 59 - s.rem) / price;
+            x = minutes_ * price + s.rem;
             outOfBalance = true;
         }
+        uint256 amount = x / 60;
+        s.rem = uint8(x % 60);
         // Bị chặn bởi MAX_CHUNK (NET tạm dừng / máy mất mạng lâu): bỏ qua phần còn lại, không tính dồn ở lần sau.
         s.chargedUntil = uint64(!outOfBalance && until > from + MAX_CHUNK ? until : from + minutes_ * 60);
         if (amount == 0) return outOfBalance;

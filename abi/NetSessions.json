@@ -198,6 +198,11 @@
             "name": "charged",
             "type": "uint128",
             "internalType": "uint128"
+          },
+          {
+            "name": "rem",
+            "type": "uint8",
+            "internalType": "uint8"
           }
         ]
       }

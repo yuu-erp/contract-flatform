@@ -118,9 +118,9 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `test/modules/net/NetDead.t.sol`, `test/invariant/NetSessions.invariant.t.sol`, `test/e2e/StandardScenario.t.sol` (phần NET).
 
-- [ ] Module chết: NET `Paused` giữa phiên → `heartbeat` revert; IQR (poster giả) trừ ví được; nạp ví được; mở lại → lần tính đầu ≤ 10 phút. Loyalty hook revert / hết gas → đóng phiên vẫn thành công, có `HookFailed`.
-- [ ] Invariant (handler kiểu `StaffDuty`/`Ledger`: chọn tham số luôn hợp lệ phần lớn thời gian, `afterInvariant` kiểm đã chạm đường chính): tổng `charged` = NET `GROSS` trong `Ledger.moduleRollup(…, 1, …)`; một phiên / máy / khách; không phiên nào bị tính vượt thời gian thực; số dư không âm. **Không dùng `b + 1` với tham số fuzz chưa `%`** (bài học N11).
-- [ ] Đầu cuối: `docs/09` bước 5, 6, 10, 13 (chơi ở chi nhánh khác bằng ví chung → `SERVED_HERE` cho chi nhánh phục vụ).
+- [x] Module chết: NET `Paused` giữa phiên → `heartbeat` revert; IQR (poster giả) trừ ví được; nạp ví được; mở lại → lần tính đầu ≤ 10 phút. Loyalty hook revert / hết gas → đóng phiên vẫn thành công, có `HookFailed`.
+- [x] Invariant (handler kiểu `StaffDuty`/`Ledger`: chọn tham số luôn hợp lệ phần lớn thời gian, `afterInvariant` kiểm đã chạm đường chính): tổng `charged` = NET `GROSS` trong `Ledger.moduleRollup(…, 1, …)`; một phiên / máy / khách; không phiên nào bị tính vượt thời gian thực; số dư không âm. **Không dùng `b + 1` với tham số fuzz chưa `%`** (bài học N11).
+- [x] Đầu cuối: `docs/09` bước 5, 6, 10, 13 (chơi ở chi nhánh khác bằng ví chung → `SERVED_HERE` cho chi nhánh phục vụ).
 
 ### Task N4: Cắm NET + nối UI cyber
 
