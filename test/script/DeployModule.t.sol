@@ -35,14 +35,14 @@ contract PlugKaraoke is DeployModule {
 contract DeployModuleTest is PlatformFixture {
     function test_plugNewModule_endToEnd() public {
         MockModulePoster seller = new MockModulePoster(address(ledger));
-        new PlugKaraoke()
-            .plug(
-                platformOwner,
-                DeployModule.Platform({
-                    registry: address(modules), history: address(historyIndex), ledger: address(ledger)
-                }),
-                address(seller)
-            );
+        PlugKaraoke plugger = new PlugKaraoke();
+        plugger.plug(
+            platformOwner,
+            DeployModule.Platform({
+                registry: address(modules), history: address(historyIndex), ledger: address(ledger)
+            }),
+            address(seller)
+        );
 
         IRegistry.Module memory m = modules.getModule(5);
         assertEq(uint8(m.status), uint8(IRegistry.ModuleStatus.Active));
@@ -60,22 +60,35 @@ contract DeployModuleTest is PlatformFixture {
         uint64 b = _createBranch(a, "k.vn", NET | 16);
         vm.prank(agentOwner);
         sales.setAgentPaymentMethods(a, 15);
-        seller.directSale(ILedger.Ctx({refId: bytes32(uint256(1)), branchId: b, actor: address(1), shiftId: 0}), address(0), 1, 50_000, 0);
-        assertEq(ledger.moduleRollup(2, b, 5, ledger.dayOf(b, block.timestamp), ledger.dayOf(b, block.timestamp))[0][0], 50_000);
+        seller.directSale(
+            ILedger.Ctx({refId: bytes32(uint256(1)), branchId: b, actor: address(1), shiftId: 0}),
+            address(0),
+            1,
+            50_000,
+            0
+        );
+        assertEq(
+            ledger.moduleRollup(2, b, 5, ledger.dayOf(b, block.timestamp), ledger.dayOf(b, block.timestamp))[0][0],
+            50_000
+        );
     }
 
     function test_plugExistingModule_updatesCatalog() public {
         PlugKaraoke k = new PlugKaraoke();
         k.plug(
             platformOwner,
-            DeployModule.Platform({registry: address(modules), history: address(historyIndex), ledger: address(ledger)}),
+            DeployModule.Platform({
+                registry: address(modules), history: address(historyIndex), ledger: address(ledger)
+            }),
             address(new MockModulePoster(address(ledger)))
         );
         assertEq(modules.getModule(5).version, 1);
         // cắm lại lần hai → updateModule, version tăng
         k.plug(
             platformOwner,
-            DeployModule.Platform({registry: address(modules), history: address(historyIndex), ledger: address(ledger)}),
+            DeployModule.Platform({
+                registry: address(modules), history: address(historyIndex), ledger: address(ledger)
+            }),
             address(new MockModulePoster(address(ledger)))
         );
         assertEq(modules.getModule(5).version, 2);

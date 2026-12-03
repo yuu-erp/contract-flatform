@@ -24,16 +24,16 @@ contract NetCatalogTest is NetFixture {
 
     function test_priceAt_windowsIncludingOvernight() public {
         INetCatalog.Window[] memory ws = new INetCatalog.Window[](2);
-        ws[0] = _window(9 * 60, 11 * 60, 7_000); // giờ vàng 09–11
-        ws[1] = _window(22 * 60, 6 * 60, 8_000); // đêm 22–06
+        ws[0] = _window(9 * 60, 11 * 60, 7000); // giờ vàng 09–11
+        ws[1] = _window(22 * 60, 6 * 60, 8000); // đêm 22–06
         vm.prank(branchManager);
         catalog.setZoneWindows(zoneStd, ws);
         assertEq(catalog.priceAt(dev1, _at(0, 7, 0)), 10_000);
-        assertEq(catalog.priceAt(dev1, _at(0, 9, 0)), 7_000);
-        assertEq(catalog.priceAt(dev1, _at(0, 10, 59)), 7_000);
+        assertEq(catalog.priceAt(dev1, _at(0, 9, 0)), 7000);
+        assertEq(catalog.priceAt(dev1, _at(0, 10, 59)), 7000);
         assertEq(catalog.priceAt(dev1, _at(0, 11, 0)), 10_000);
-        assertEq(catalog.priceAt(dev1, _at(0, 23, 30)), 8_000);
-        assertEq(catalog.priceAt(dev1, _at(1, 5, 59)), 8_000);
+        assertEq(catalog.priceAt(dev1, _at(0, 23, 30)), 8000);
+        assertEq(catalog.priceAt(dev1, _at(1, 5, 59)), 8000);
         assertEq(catalog.priceAt(dev1, _at(1, 6, 0)), 10_000);
     }
 
@@ -42,12 +42,12 @@ contract NetCatalogTest is NetFixture {
         vm.expectRevert(INetCatalog.InvalidPrice.selector);
         catalog.setZonePrice(zoneStd, 0);
         INetCatalog.Window[] memory ws = new INetCatalog.Window[](1);
-        ws[0] = _window(600, 600, 5_000);
+        ws[0] = _window(600, 600, 5000);
         vm.expectRevert(INetCatalog.InvalidWindow.selector);
         catalog.setZoneWindows(zoneStd, ws);
         ws = new INetCatalog.Window[](5);
         for (uint256 i; i < 5; ++i) {
-            ws[i] = _window(uint16(i * 60), uint16(i * 60 + 30), 5_000);
+            ws[i] = _window(uint16(i * 60), uint16(i * 60 + 30), 5000);
         }
         vm.expectRevert(INetCatalog.InvalidWindow.selector);
         catalog.setZoneWindows(zoneStd, ws);
@@ -108,7 +108,9 @@ contract NetCatalogTest is NetFixture {
         catalog.setStationState(dev1, INetCatalog.StationState.Reserved);
         vm.expectRevert(
             abi.encodeWithSelector(
-                INetCatalog.InvalidState.selector, INetCatalog.StationState.Reserved, INetCatalog.StationState.Maintenance
+                INetCatalog.InvalidState.selector,
+                INetCatalog.StationState.Reserved,
+                INetCatalog.StationState.Maintenance
             )
         );
         catalog.setStationState(dev1, INetCatalog.StationState.Maintenance);
@@ -140,7 +142,9 @@ contract NetCatalogTest is NetFixture {
         vm.prank(platformAdmin);
         modules.setModuleStatus(NET_ID, IRegistry.ModuleStatus.Paused, "su co");
         vm.prank(branchManager);
-        vm.expectRevert(abi.encodeWithSelector(IRegistry.ModuleNotActive.selector, NET_ID, IRegistry.ModuleStatus.Paused));
+        vm.expectRevert(
+            abi.encodeWithSelector(IRegistry.ModuleNotActive.selector, NET_ID, IRegistry.ModuleStatus.Paused)
+        );
         catalog.setZonePrice(zoneStd, 11_000);
         vm.prank(platformAdmin);
         modules.setModuleStatus(NET_ID, IRegistry.ModuleStatus.Active, "xong");

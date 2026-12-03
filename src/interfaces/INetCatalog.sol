@@ -51,11 +51,23 @@ interface INetCatalog {
 
     event SessionsSet(uint8 version, address indexed sessions);
     event ZoneSet(
-        uint8 version, uint64 indexed branchId, uint64 indexed zoneId, uint128 pricePerHour, bool active, string name, address by
+        uint8 version,
+        uint64 indexed branchId,
+        uint64 indexed zoneId,
+        uint128 pricePerHour,
+        bool active,
+        string name,
+        address by
     );
     event ZoneWindowsSet(uint8 version, uint64 indexed zoneId, Window[] windows, address by);
     event StationSet(
-        uint8 version, uint64 indexed branchId, uint64 indexed deviceId, uint64 zoneId, StationState state, string label, address by
+        uint8 version,
+        uint64 indexed branchId,
+        uint64 indexed deviceId,
+        uint64 zoneId,
+        StationState state,
+        string label,
+        address by
     );
     event StationInUseSet(uint8 version, uint64 indexed deviceId, bool inUse);
 

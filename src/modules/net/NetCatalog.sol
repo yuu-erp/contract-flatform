@@ -61,10 +61,7 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         initializer
     {
         __PlatformAccessed_init(access_);
-        if (
-            branches_ == address(0) || permission_ == address(0) || delegate_ == address(0)
-                || resource_ == address(0)
-        ) revert ZeroAddress();
+        if (branches_ == address(0) || permission_ == address(0) || delegate_ == address(0) || resource_ == address(0)) revert ZeroAddress();
         CatalogStorage storage $ = _s();
         $.branches = IBranchRegistry(branches_);
         $.permission = IPermission(permission_);
