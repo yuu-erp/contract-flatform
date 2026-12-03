@@ -14,7 +14,5 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@v1
         with:
           version: v1.7.1
-        with:
-          version: v1.7.1
       - name: make ci
         run: make ci
