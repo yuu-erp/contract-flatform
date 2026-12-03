@@ -1,0 +1,92 @@
+[
+ [
+  "s",
+  0,
+  0,
+  "struct NetSessions.SessionsStorage"
+ ],
+ [
+  "s.branches",
+  0,
+  0,
+  "contract IBranchRegistry"
+ ],
+ [
+  "s.permission",
+  1,
+  0,
+  "contract IPermission"
+ ],
+ [
+  "s.delegate",
+  2,
+  0,
+  "contract IDelegateRegistry"
+ ],
+ [
+  "s.users",
+  3,
+  0,
+  "contract IAgentUserRegistry"
+ ],
+ [
+  "s.resource",
+  4,
+  0,
+  "contract IResource"
+ ],
+ [
+  "s.catalog",
+  5,
+  0,
+  "contract INetCatalog"
+ ],
+ [
+  "s.ledger",
+  6,
+  0,
+  "contract ILedger"
+ ],
+ [
+  "s.history",
+  7,
+  0,
+  "contract IHistoryIndex"
+ ],
+ [
+  "s.sessionCount",
+  7,
+  20,
+  "uint64"
+ ],
+ [
+  "s.refundCount",
+  8,
+  0,
+  "uint64"
+ ],
+ [
+  "s.sessions",
+  9,
+  0,
+  "mapping(uint64 => struct INetSessions.Session)"
+ ],
+ [
+  "s.sessionOfDevice",
+  10,
+  0,
+  "mapping(uint64 => uint64)"
+ ],
+ [
+  "s.sessionOfAccount",
+  11,
+  0,
+  "mapping(uint64 => mapping(address => uint64))"
+ ],
+ [
+  "s.nonces",
+  12,
+  0,
+  "mapping(uint64 => mapping(address => uint64))"
+ ]
+]

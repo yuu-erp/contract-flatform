@@ -14,6 +14,7 @@ impl    src/shared/duty/Duty.sol:Duty
 impl    src/tenant/delegate/DelegateRegistry.sol:DelegateRegistry
 impl    src/shared/desk/CustomerDesk.sol:CustomerDesk
 impl    src/modules/net/NetCatalog.sol:NetCatalog
+impl    src/modules/net/NetSessions.sol:NetSessions
 impl    src/shared/resource/Resource.sol:Resource
 harness test/layout/PlatformLayouts.sol:PlatformAccessLayout
 harness test/layout/PlatformLayouts.sol:PlatformAccessedLayout
@@ -42,3 +43,5 @@ harness test/layout/PlatformLayouts.sol:ResourceLayout
 harness test/layout/PlatformLayouts.sol:ResourceRowsLayout
 harness test/layout/PlatformLayouts.sol:NetCatalogLayout
 harness test/layout/PlatformLayouts.sol:NetCatalogRowsLayout
+harness test/layout/PlatformLayouts.sol:NetSessionsLayout
+harness test/layout/PlatformLayouts.sol:NetSessionsRowsLayout

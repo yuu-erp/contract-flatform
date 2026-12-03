@@ -105,14 +105,14 @@ Người dùng giao việc 2026-11-26 khi đặc tả còn 6 câu hỏi (net.md 
 
 **Files:** `src/modules/net/NetSessions.sol`, `src/interfaces/INetSessions.sol`, test, layout, abi.
 
-- [ ] Máy trạng thái và hàm đúng `docs/modules/net.md` mục 6: `startByCustomer`, `startByStaff`, `heartbeat`, `stop`, `stopByStaff`, `closeStale`, `move`, `refund`.
-- [ ] Hàm của máy trạm (`startByCustomer`, `heartbeat`, `stop`) xác thực bằng `IResource.requireActiveDevice(msg.sender, 1)`.
-- [ ] `startByCustomer`: EIP-712 domain `MetaNetNet` v1, `PlayOn(uint64 deviceId,address account,uint64 nonce,uint256 deadline)`; người ký resolve về `account` (địa chỉ đăng nhập hoặc ví phiên còn hạn); nonce theo `(agentId, account)`.
-- [ ] Tính tiền: `chargeable = min(now, chargedUntil + MAX_CHUNK) − chargedUntil`; `minutes = chargeable / 60`; `amount = minutes × priceAt(...) / 60` (làm tròn xuống); `chargedUntil += minutes × 60`; `minutes == 0` → không gọi Ledger. Thiếu số dư → trừ số phút đủ tiền, đóng phiên lý do `OutOfBalance`. `closeStale`: chỉ tính tới `lastBeat + 60`.
-- [ ] Đóng phiên: xoá storage; FullDB kind `net_sessions` (nhật ký); event `SessionClosed(version, …, reason, durationSec, charged)`; hook Loyalty qua `SafeHook` (N0b) với tổng đã trừ.
-- [ ] Một phiên / máy, một phiên / `(agentId, account)`.
-- [ ] Ngân sách gas (net.md mục 6) ghi vào báo cáo từ `forge snapshot`.
-- [ ] Test unit: mọi chuyển trạng thái và mọi lỗi; phút lẻ cộng dồn; hết tiền giữa chừng; chữ ký sai người / hết hạn / dùng lại; nhân viên không trực bị từ chối; `move`; `refund` chỉ Manager, trần = đã trừ.
+- [x] Máy trạng thái và hàm đúng `docs/modules/net.md` mục 6: `startByCustomer`, `startByStaff`, `heartbeat`, `stop`, `stopByStaff`, `closeStale`, `move`, `refund`.
+- [x] Hàm của máy trạm (`startByCustomer`, `heartbeat`, `stop`) xác thực bằng `IResource.requireActiveDevice(msg.sender, 1)`.
+- [x] `startByCustomer`: EIP-712 domain `MetaNetNet` v1, `PlayOn(uint64 deviceId,address account,uint64 nonce,uint256 deadline)`; người ký resolve về `account` (địa chỉ đăng nhập hoặc ví phiên còn hạn); nonce theo `(agentId, account)`.
+- [x] Tính tiền: `chargeable = min(now, chargedUntil + MAX_CHUNK) − chargedUntil`; `minutes = chargeable / 60`; `amount = minutes × priceAt(...) / 60` (làm tròn xuống); `chargedUntil += minutes × 60`; `minutes == 0` → không gọi Ledger. Thiếu số dư → trừ số phút đủ tiền, đóng phiên lý do `OutOfBalance`. `closeStale`: chỉ tính tới `lastBeat + 60`.
+- [x] Đóng phiên: xoá storage; FullDB kind `net_sessions` (nhật ký); event `SessionClosed(version, …, reason, durationSec, charged)`; hook Loyalty qua `SafeHook` (N0b) với tổng đã trừ.
+- [x] Một phiên / máy, một phiên / `(agentId, account)`.
+- [x] Ngân sách gas (net.md mục 6) ghi vào báo cáo từ `forge snapshot`.
+- [x] Test unit: mọi chuyển trạng thái và mọi lỗi; phút lẻ cộng dồn; hết tiền giữa chừng; chữ ký sai người / hết hạn / dùng lại; nhân viên không trực bị từ chối; `move`; `refund` chỉ Manager, trần = đã trừ.
 
 ### Task N3: Test "module chết", invariant, đầu cuối
 

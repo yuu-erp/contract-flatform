@@ -1,6 +1,6 @@
 # Module NET — phòng máy (`src/modules/net`)
 
-Trạng thái: **Đã giao Cursor** (2026-11-26) — `tasks/18-net-module.md`. 6 câu mục 11 dùng giá trị đề xuất làm mặc định (bảng "Quyết định đã chốt" trong file task); người dùng đổi được trước review N2.
+Trạng thái: **Đang triển khai** — N0–N2 xong (`NetCatalog`, `NetSessions`), N3–N4 đang làm; theo `tasks/18-net-module.md`. 6 câu mục 11 dùng giá trị đề xuất làm mặc định (bảng "Quyết định đã chốt" trong file task); người dùng đổi được.
 NET là **module mẫu**: module đầu tiên cắm vào nền tảng theo Module Contract (ADR 0030). Mục 3 đối chiếu từng nghĩa vụ; chỗ nào chuẩn chưa đủ ghi ở mục 4 và phải sửa **trước** khi code NET, không lách trong NET.
 
 Kịch bản chuẩn phục vụ: `docs/09-kich-ban-chuan.md` bước 5, 6, 10, 13 và biến thể F1, F3, F4.
@@ -131,7 +131,16 @@ Phiên đóng: xoá khỏi storage, ghi FullDB `net_sessions` (máy, khách, chi
 - `MAX_CHUNK` bảo đảm: NET bị tạm dừng / máy mất mạng lâu thì **không** tính dồn quá 10 phút khi chạy lại.
 - Thuế: Ledger tách theo thuế suất chi nhánh (giá đã gồm thuế).
 
-**Gas (ngân sách):** `heartbeat` ≤ 150k (Ledger ghi + FullDB nhật ký chỉ khi đóng); `start*` ≤ 200k; `stop` ≤ 250k.
+**Gas (ngân sách).** Đo như `core-ledger.md` mục 8 (test với `MockFullDB`, chi phí thật phụ thuộc giá ghi FullDB). Ngân sách tách hai phần để NET không gánh chi phí của Ledger:
+
+| Thao tác | Phần NET (không kể lệnh gọi Ledger) | Cả giao dịch (đo N2) | Ngân sách cả giao dịch |
+|---|---|---|---|
+| `startByCustomer` | ≈ 281k (lạnh: EIP-712, Resource, Delegate, Users, Catalog) | ≈ 281k | ≤ 300k |
+| `heartbeat` (lần đầu trong ngày) | ≈ 54k | ≈ 1,338k | ≤ 1.5M |
+| `heartbeat` (đã có bộ đếm ngày) | ≈ 34k | ≈ 1,173k | ≤ 1.5M |
+| `stop` có trừ tiền | ≈ 97k | ≈ 2,069k (bút toán Ledger ≈ 1,285k + nhật ký `net_sessions` ≈ 687k) | ≤ 2.2M |
+
+Chi phí chính là hai bản ghi FullDB (mock ≈ 0,93M / bản ghi Ledger). Nếu giá ghi FullDB thật cao thì cách giảm là heartbeat thưa hơn (đổi `MAX_CHUNK`/chu kỳ ở máy trạm), không đổi hợp đồng.
 
 ## 7. Cô lập lỗi
 

@@ -21,6 +21,8 @@ import {Resource} from "../../src/shared/resource/Resource.sol";
 import {IResource} from "../../src/interfaces/IResource.sol";
 import {NetCatalog} from "../../src/modules/net/NetCatalog.sol";
 import {INetCatalog} from "../../src/interfaces/INetCatalog.sol";
+import {NetSessions} from "../../src/modules/net/NetSessions.sol";
+import {INetSessions} from "../../src/interfaces/INetSessions.sol";
 import {Ledger} from "../../src/shared/ledger/Ledger.sol";
 import {AgentUserRegistry} from "../../src/tenant/user/AgentUserRegistry.sol";
 import {IAgentUserRegistry} from "../../src/interfaces/IAgentUserRegistry.sol";
@@ -149,4 +151,12 @@ contract NetCatalogRowsLayout {
     INetCatalog.Zone internal zoneRow;
     INetCatalog.Window internal windowRow;
     INetCatalog.Station internal stationRow;
+}
+
+contract NetSessionsLayout {
+    NetSessions.SessionsStorage internal s;
+}
+
+contract NetSessionsRowsLayout {
+    INetSessions.Session internal sessionRow;
 }
