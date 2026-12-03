@@ -247,6 +247,8 @@ Mọi module dùng chung quy trình trong `script/DeployModule.s.sol`; script c�
 4. `HistoryIndex.setWriter` + `setWriterKind` với kind có tiền tố module (`net_sessions`).
 5. `Registry.setAddress("hook.<module>", …)` nếu module nhận hook (Loyalty).
 
+**NET:** `make deploy-net` (chạy sau `make deploy-resource`; cần `resourceProxy` trong file deployments). Script `script/DeployNet.s.sol` deploy `NetCatalog` + `NetSessions`, cấp giấy phép Ledger cho `NetSessions` (WalletSpend | SaleRefund, trần 500.000 xu), writer `net_sessions`, rồi `NetCatalog.setSessions`; ghi `netCatalogProxy/Impl`, `netSessionsProxy/Impl`. `make deploy-local` (anvil) chạy luôn bước này.
+
 Không nâng cấp contract nền tảng nào. Kiểm sau cắm: `getModule(id)`, `moduleOf(contract)`, `licenseOf(contract)`, `canWrite(contract, kind)`. Test mẫu: `test/script/DeployModule.t.sol` (cắm module giả "karaoke" id 5 rồi bán hàng ngay).
 
 ### 5.5 Quay lại bản cũ

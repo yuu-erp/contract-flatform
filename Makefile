@@ -1,6 +1,6 @@
 # Lệnh chuẩn của meta-platform. CI chạy `make ci`.
 # `deploy`, `deploy-agent-access` và `set-admin` chỉ người dùng chạy (đọc .env, có --broadcast). Agent không chạy các target đó.
-.PHONY: deploy-resource deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
+.PHONY: deploy-net deploy-resource deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
 
 build:
 	forge build
@@ -75,6 +75,10 @@ deploy-users:
 deploy-resource:
 	forge script script/DeployResource.s.sol --rpc-url platform --broadcast
 
+# Chỉ người dùng chạy. Cắm module NET (NetCatalog + NetSessions) theo quy trình F4; chạy SAU deploy-resource.
+deploy-net:
+	forge script script/DeployNet.s.sol --rpc-url platform --broadcast
+
 # Chỉ người dùng chạy. Thêm Permission + Duty (ADR 0033); chạy SAU deploy-registry.
 deploy-staff:
 	forge script script/DeployStaff.s.sol --rpc-url platform --broadcast
@@ -116,6 +120,7 @@ ANVIL_KEY = 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 deploy-local:
 	cast rpc anvil_setCode 0x0000000000000000000000000000000000000107 $$(forge inspect MockFullDB deployedBytecode) --rpc-url $(ANVIL_RPC)
 	PRIVATE_KEY=$(ANVIL_KEY) forge script script/DeployPlatform.s.sol --rpc-url $(ANVIL_RPC) --broadcast
+	PRIVATE_KEY=$(ANVIL_KEY) forge script script/DeployNet.s.sol --rpc-url $(ANVIL_RPC) --broadcast
 
 # Chỉ anvil local: diễn tập nâng cấp trên hệ vừa `make deploy-local`.
 upgrade-local:
