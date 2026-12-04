@@ -249,7 +249,7 @@ importers:
         version: link:../../packages/chain
       '@metanodejs/fiai-sdk':
         specifier: /Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk
-        version: link:../../../../../../../CONG_TY/metanode-finsdk/packages/fiai-sdk
+        version: link:../../../../CONG_TY/metanode-finsdk/packages/fiai-sdk
       '@metanodejs/mtn-contract':
         specifier: ^1.0.8
         version: 1.0.8

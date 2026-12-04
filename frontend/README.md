@@ -42,7 +42,7 @@ cd frontend
 pnpm --filter platform dev      # http://localhost:5173/platform/
 pnpm --filter platform-v2 dev   # http://localhost:5174/platform-v2/ (mock: VITE_PREVIEW=mock)
 pnpm --filter cyber dev         # http://localhost:5175/cyber/ — cần apps/cyber/.env (VITE_BRANCH_DOMAIN)
-pnpm --filter station dev       # http://localhost:5176/station/
+pnpm --filter station dev       # http://localhost:5176/station/ — cần `apps/station/.env` (`VITE_BRANCH_DOMAIN` giống cyber)
 ```
 
 Deployments: `deployments/platform-<chainId>.json`. Bổ sung proxy NET / Resource: `deployments/platform-991.local.json` (mẫu `platform-991.local.json.example`).

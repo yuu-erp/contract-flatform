@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deriveLoginKey, deriveOtpKey, formatOtp, generateOtp, normalizeOtp, OTP_ALPHABET, validatePassword, validateUsername } from '../src/auth'
 import { recoverTypedDataAddress } from 'viem'
+import { checksumAddress } from '../src/address'
 import { createChainMemberDesk, createChainMemberLogin, createChainMemberSession, createMockMembers, MEMBER_TYPES, validateRegister } from '../src/members'
 import { createChainTeam, createMockTeam, permLabels, toggleBit, validateMasks, type DutyWriter, type PermissionWriter } from '../src/team'
 
@@ -129,6 +130,26 @@ describe('createMockMembers', () => {
 })
 
 describe('bản chain hội viên', () => {
+  it('username chưa có: accountOf trả 0 không 0x thì không gọi getUser', async () => {
+    let getUserCalls = 0
+    const users = {
+      accountOf: async () => '0'.repeat(40),
+      getUser: async () => {
+        getUserCalls += 1
+        throw new Error('getUser must not run')
+      },
+      getProfile: async () => {
+        throw new Error('FullDB')
+      },
+      userCount: async () => 0,
+      usersOf: async () => [],
+    }
+    const desk = { registerCustomer: async () => undefined, issueOtp: async () => undefined, resetCustomerLogin: async () => undefined }
+    const d = createChainMemberDesk(1, { desk, users }, COST)
+    expect(await d.find('newuser')).toBeNull()
+    expect(getUserCalls).toBe(0)
+  })
+
   it('đăng ký gửi địa chỉ sinh từ mật khẩu; máy trạm kiểm bằng cách đọc', async () => {
     const store = new Map<string, Record<string, unknown>>()
     const otps = new Map<string, unknown>()
@@ -170,6 +191,7 @@ describe('bản chain hội viên', () => {
 
 const ZERO = '0x' + '0'.repeat(40)
 const HIDDEN = '0x00000000000000000000000000000000000000c1'
+const HIDDEN_CS = checksumAddress(HIDDEN)
 
 describe('mật khẩu mặc định = số điện thoại', () => {
   it('bỏ trống mật khẩu thì cần SĐT; đăng nhập SĐT bị nhắc đổi; đổi xong không vào bằng SĐT nữa', async () => {
@@ -217,18 +239,18 @@ describe('phiên máy trạm trên chain (ví ẩn)', () => {
     }
     const addresses = { users: '0x00000000000000000000000000000000000000d1', delegate: '0x00000000000000000000000000000000000000d2' }
     const s = createChainMemberSession({ agentId: 9, chainId: 991, delegate: HIDDEN, users, delegateRegistry: reg, addresses, cost: COST, now: () => 1000 })
-    const domain = (name: string, c: string) => ({ name, version: '1', chainId: 991, verifyingContract: c as `0x${string}` })
+    const domain = (name: string, c: string) => ({ name, version: '1', chainId: 991, verifyingContract: checksumAddress(c) })
 
     const r = await s.loginWithPassword('bin', pass)
-    expect(sent.revoke).toEqual(['9', HIDDEN]) // dọn phiên cũ của khách khác
+    expect(sent.revoke).toEqual(['9', HIDDEN_CS]) // dọn phiên cũ của khách khác
     delete sent.revoke
     expect(r).toMatchObject({ mustChangePassword: true, member: { displayName: 'Bin', phone: '0901234567' } })
-    expect(sent.open.slice(0, 5)).toEqual(['9', key.address, HIDDEN, String(12 * 3600), '1600'])
+    expect(sent.open.slice(0, 5)).toEqual(['9', key.address, HIDDEN_CS, String(12 * 3600), '1600'])
     const signer = await recoverTypedDataAddress({
       domain: domain('MetaNetDelegate', addresses.delegate),
       types: { OpenSession: MEMBER_TYPES.OpenSession },
       primaryType: 'OpenSession',
-      message: { agentId: 9n, account: key.address, delegate: HIDDEN, ttl: 43200n, nonce: 7n, deadline: 1600n },
+      message: { agentId: 9n, account: key.address, delegate: HIDDEN_CS, ttl: 43200n, nonce: 7n, deadline: 1600n },
       signature: sent.open[5] as `0x${string}`,
     })
     expect(signer).toBe(key.address)
@@ -249,7 +271,7 @@ describe('phiên máy trạm trên chain (ví ẩn)', () => {
       domain: domain('MetaNetDelegate', addresses.delegate),
       types: { OpenSession: MEMBER_TYPES.OpenSession },
       primaryType: 'OpenSession',
-      message: { agentId: 9n, account: key.address, delegate: HIDDEN, ttl: 43200n, nonce: 7n, deadline: 1600n },
+      message: { agentId: 9n, account: key.address, delegate: HIDDEN_CS, ttl: 43200n, nonce: 7n, deadline: 1600n },
       signature: sent.open[5] as `0x${string}`,
     })
     expect(reopened).toBe(next.address)
@@ -258,17 +280,17 @@ describe('phiên máy trạm trên chain (ví ẩn)', () => {
     const otpKey = await deriveOtpKey(9, key.address, code, COST)
     otps.set(otpKey.address, { account: key.address, expiresAt: 2000 })
     expect((await s.loginWithOtp('bin', code)).mustChangePassword).toBe(false)
-    expect(sent.otp.slice(0, 5)).toEqual(['9', otpKey.address, HIDDEN, '43200', '1600'])
+    expect(sent.otp.slice(0, 5)).toEqual(['9', otpKey.address, HIDDEN_CS, '43200', '1600'])
     const otpSigner = await recoverTypedDataAddress({
       domain: domain('MetaNetDelegate', addresses.delegate),
       types: { OtpLogin: MEMBER_TYPES.OtpLogin },
       primaryType: 'OtpLogin',
-      message: { agentId: 9n, otp: otpKey.address, delegate: HIDDEN, ttl: 43200n, deadline: 1600n },
+      message: { agentId: 9n, otp: otpKey.address, delegate: HIDDEN_CS, ttl: 43200n, deadline: 1600n },
       signature: sent.otp[5] as `0x${string}`,
     })
     expect(otpSigner).toBe(otpKey.address)
 
     await s.logout()
-    expect(sent.revoke).toEqual(['9', HIDDEN])
+    expect(sent.revoke).toEqual(['9', HIDDEN_CS])
   })
 })

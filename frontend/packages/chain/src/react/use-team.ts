@@ -9,6 +9,7 @@ import { asBigInt, unwrapNamed } from '../normalize'
 import { PermissionContract } from '../contracts/permission.contract'
 import { createChainMemberDesk, type MemberDesk } from '../members/members'
 import { createChainTeam, type BranchTeam } from '../team/team'
+import { createChainWalletDesk, type WalletDesk } from '../wallet/wallet-desk'
 import { useActiveWallet } from './use-active-wallet'
 
 /** `BranchTeam` (ca, vị trí, phân công, vào ca) cho ví đang chọn; `null` khi thiếu địa chỉ hoặc chưa có ví. */
@@ -37,6 +38,25 @@ export function useMemberDesk(deployments: Record<string, unknown>, agentId: num
 }
 
 /** Đọc số dư Ledger của hội viên (xu) cho ví đang chọn; `null` khi thiếu `ledgerProxy` hoặc chưa có ví. */
+/** Nạp ví Ledger tại quầy; `null` khi thiếu `ledgerProxy` hoặc chưa có ví / team. */
+export function useWalletDesk(
+  deployments: Record<string, unknown>,
+  team: BranchTeam | null,
+  actor: string | null,
+): WalletDesk | null {
+  const { data: wallet } = useActiveWallet()
+  const from = wallet?.address ? toAddress(wallet.address) : ''
+  const ledger = typeof deployments.ledgerProxy === 'string' ? deployments.ledgerProxy.trim() : ''
+  return useMemo(() => {
+    if (!from || !ledger || !team || !actor) return null
+    return createChainWalletDesk({
+      actor,
+      ledger: new LedgerContract(from, toAddress(ledger)),
+      team,
+    })
+  }, [from, ledger, team, actor])
+}
+
 export function useMemberBalance(deployments: Record<string, unknown>): ((agentId: number, account: string) => Promise<bigint>) | null {
   const { data: wallet } = useActiveWallet()
   const from = wallet?.address ? toAddress(wallet.address) : ''

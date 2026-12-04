@@ -42,7 +42,7 @@ export const PERM_CATALOG: PermModule[] = [
 ]
 
 /** Quyền nền tảng dùng ở quầy khách. */
-export const PERM = { register: 0, profile: 1, otp: 2, resetLogin: 3 } as const
+export const PERM = { register: 0, profile: 1, otp: 2, resetLogin: 3, cashTopup: 4, confirmTransfer: 5 } as const
 
 /** Mặt nạ theo module: `{ 0: 0b101n, 1: 0b1n }`. Module vắng = 0. */
 export type PermMasks = Record<number, bigint>

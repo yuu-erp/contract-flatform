@@ -1,5 +1,5 @@
 import { privateKeyToAccount } from 'viem/accounts'
-import { normalizeHexAddress } from '../address'
+import { checksumAddress, isAddress, normalizeHexAddress, toAddress } from '../address'
 import {
   deriveLoginKey,
   deriveOtpKey,
@@ -146,8 +146,14 @@ function assertOk(error: string | null) {
   if (error) throw new Error(error)
 }
 
-const ZERO = /^0x0{40}$/i
-const isZero = (a: string) => !a || ZERO.test(a)
+const ZERO_ADDR = '0x0000000000000000000000000000000000000000'
+/** SDK đôi khi trả địa chỉ 0 không có tiền tố `0x` — vẫn phải coi là rỗng, tránh `getUser(0)` revert on-chain. */
+const isZero = (a: string) => {
+  const raw = asString(a).trim()
+  if (!raw) return true
+  if (!/^0x[a-fA-F0-9]{40}$/.test(toAddress(raw))) return false
+  return normalizeHexAddress(raw) === ZERO_ADDR
+}
 const same = (a: string, b: string) => normalizeHexAddress(a) === normalizeHexAddress(b)
 const isDefault = (password: string, phone: string) => !!phone && password === defaultPassword(phone)
 
@@ -237,12 +243,18 @@ const PROFILE_FIELDS = ['displayName', 'fullName', 'phone', 'birthday', 'note'] 
 
 type UserRow = Member & { loginAddress: string; nonce: number }
 
+function chainAddressField(value: unknown): string {
+  const raw = asString(value).trim()
+  if (!raw || isZero(raw)) return raw
+  return isAddress(raw) ? checksumAddress(raw) : raw
+}
+
 function toUserRow(raw: unknown): UserRow {
   const u = asRecord(raw, USER_FIELDS)
   const username = asString(u.username)
   return {
-    account: asString(u.account),
-    loginAddress: asString(u.loginAddress),
+    account: chainAddressField(u.account),
+    loginAddress: chainAddressField(u.loginAddress),
     nonce: asNumber(u.nonce),
     username,
     displayName: username,
@@ -269,7 +281,7 @@ async function withProfile(users: UsersReader, agentId: number, row: UserRow): P
 async function readUser(users: UsersReader, agentId: number, username: string): Promise<UserRow | null> {
   const account = asString(await users.accountOf(String(agentId), normalizeUsername(username)))
   if (isZero(account)) return null
-  return withProfile(users, agentId, toUserRow(await users.getUser(String(agentId), account)))
+  return withProfile(users, agentId, toUserRow(await users.getUser(String(agentId), toAddress(account.trim()))))
 }
 
 export function createChainMemberDesk(
@@ -395,9 +407,19 @@ export function createChainMemberSession(opts: {
   const cost = opts.cost ?? LOGIN_COST
   const ttl = opts.ttl ?? STATION_SESSION_TTL
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000))
-  const delegate = normalizeHexAddress(opts.delegate) as `0x${string}`
-  const dDomain: Domain = { name: 'MetaNetDelegate', version: '1', chainId: opts.chainId, verifyingContract: opts.addresses.delegate as `0x${string}` }
-  const uDomain: Domain = { name: 'MetaNetUsers', version: '1', chainId: opts.chainId, verifyingContract: opts.addresses.users as `0x${string}` }
+  const delegate = checksumAddress(opts.delegate)
+  const dDomain: Domain = {
+    name: 'MetaNetDelegate',
+    version: '1',
+    chainId: opts.chainId,
+    verifyingContract: checksumAddress(opts.addresses.delegate),
+  }
+  const uDomain: Domain = {
+    name: 'MetaNetUsers',
+    version: '1',
+    chainId: opts.chainId,
+    verifyingContract: checksumAddress(opts.addresses.users),
+  }
 
   /** Máy tắt đột ngột: ví ẩn còn phiên của khách trước → `DelegateInUse`. Ví ẩn tự thu hồi trước khi mở. */
   const clearStale = async (account: string) => {
@@ -412,7 +434,7 @@ export function createChainMemberSession(opts: {
     const deadline = now() + SIG_WINDOW
     const signature = await sign(key, dDomain, 'OpenSession', {
       agentId: BigInt(agentId),
-      account: row.account,
+      account: checksumAddress(row.account),
       delegate,
       ttl: BigInt(ttl),
       nonce: BigInt(nonce),
@@ -437,7 +459,7 @@ export function createChainMemberSession(opts: {
       const deadline = now() + SIG_WINDOW
       const signature = await sign(key, dDomain, 'OtpLogin', {
         agentId: BigInt(agentId),
-        otp: key.address,
+        otp: checksumAddress(key.address),
         delegate,
         ttl: BigInt(ttl),
         deadline: BigInt(deadline),
@@ -453,8 +475,8 @@ export function createChainMemberSession(opts: {
       const deadline = now() + SIG_WINDOW
       const signature = await sign(key, uDomain, 'ChangePassword', {
         agentId: BigInt(agentId),
-        account: row.account,
-        newLogin: next.address,
+        account: checksumAddress(row.account),
+        newLogin: checksumAddress(next.address),
         nonce: BigInt(row.nonce),
         deadline: BigInt(deadline),
       })

@@ -11,6 +11,7 @@ import { Avatar, Button, Card, CardBody, CardHeader, Field, ListRow, Notice, Sea
 import { OrderDialog, OrdersBoard, TopupForm } from '../shared/Flows'
 import { useChainEnabled } from '../../chain/ChainRoot'
 import { ChainStaffMembers } from './StaffMembersChain'
+import { ChainStaffTopup } from './StaffTopupChain'
 import { useStaff } from './StaffLayout'
 
 function OffDuty() {
@@ -62,6 +63,10 @@ export function StaffRequests() {
 // ─── Nạp tiền ─────────────────────────────────────────────────────────
 
 export function StaffTopup() {
+  return useChainEnabled() ? <ChainStaffTopup /> : <DemoStaffTopup />
+}
+
+function DemoStaffTopup() {
   const { branchId, actor, duty, onDuty } = useStaff()
   const { state, actions } = useCyber()
   const pending = useCustomerRequests(branchId).filter((r) => r.kind === 'topup')
