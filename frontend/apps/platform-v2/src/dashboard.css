@@ -1,0 +1,570 @@
+/* Lớp kính, nền và thanh cuộn của dashboard connect-wallet (dashboard-cyber/apps/connect-wallet/src/index.css).
+   Bỏ phần token shadcn (:root/.dark/@theme inline) để không đè token của @meta-platform/ui. */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100%;
+  background-color: #eaf4ff;
+  color: #1e293b;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#root {
+  min-height: 100%;
+}
+
+/* =========================================================
+   BOOTROM 3-SECTION RESPONSIVE BACKGROUND SYSTEM
+   ========================================================= */
+.bootrom-bg-system {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  z-index: 0;
+  background-color: #eaf4ff;
+}
+
+/* SECTION B — MIDDLE BACKGROUND: Clean pastel blue-white middle slice */
+.bootrom-bg-section-middle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url('/platform-v2/assets/bg-section-middle.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* SECTION A — TOP BACKGROUND: Proportional 1:1 unstretched top spheres & waves */
+.bootrom-bg-section-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: clamp(500px, 37vw, 660px);
+  -webkit-mask-image: linear-gradient(to bottom, #000000 0%, #000000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000000 0%, #000000 72%, transparent 100%);
+}
+
+.bootrom-bg-top-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(to right, #000000 0%, #000000 48%, transparent 72%);
+  mask-image: linear-gradient(to right, #000000 0%, #000000 48%, transparent 72%);
+}
+
+.bootrom-bg-top-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(to left, #000000 0%, #000000 32%, transparent 58%);
+  mask-image: linear-gradient(to left, #000000 0%, #000000 32%, transparent 58%);
+}
+
+/* SECTION C — BOTTOM BACKGROUND: Proportional 1:1 unstretched bottom spheres & waves */
+.bootrom-bg-section-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: clamp(540px, 40vw, 720px);
+  -webkit-mask-image: linear-gradient(to top, #000000 0%, #000000 72%, transparent 100%);
+  mask-image: linear-gradient(to top, #000000 0%, #000000 72%, transparent 100%);
+}
+
+.bootrom-bg-bottom-left {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(to right, #000000 0%, #000000 38%, transparent 62%);
+  mask-image: linear-gradient(to right, #000000 0%, #000000 38%, transparent 62%);
+}
+
+.bootrom-bg-bottom-right {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  -webkit-mask-image: linear-gradient(to left, #000000 0%, #000000 65%, transparent 96%);
+  mask-image: linear-gradient(to left, #000000 0%, #000000 65%, transparent 96%);
+}
+
+/* =========================================================
+   BOOTROM_MASTER_GLASS_V1 — Luminous Aero Executive Tokens
+   ========================================================= */
+:root {
+  --bootrom-surface: #f6f9ff;
+  --bootrom-surface-dim: #c8dcf0;
+  --bootrom-surface-container-low: #ecf5ff;
+  --bootrom-surface-container: #e1f0ff;
+  --bootrom-surface-container-high: #d6ebfe;
+  --bootrom-on-surface: #091d2b;
+  --bootrom-on-surface-variant: #3c494c;
+  --bootrom-primary: #006877;
+  --bootrom-primary-container: #22d3ee;
+  --bootrom-primary-light: #67e8f9;
+  --bootrom-primary-deep: #06b6d4;
+  --bootrom-secondary: #845400;
+  --bootrom-secondary-container: #ffaa24;
+  --bootrom-secondary-light: #ffd08a;
+  --bootrom-success: #10b981;
+  --bootrom-warning: #f59e0b;
+  --bootrom-danger: #ef4444;
+  --bootrom-bg-base: #e6f2ff;
+  --bootrom-text-primary: #1e293b;
+  --bootrom-text-secondary: #475569;
+  --bootrom-border-glass: rgba(255, 255, 255, 0.72);
+  --bootrom-glass-surface: rgba(255, 255, 255, 0.22);
+  --bootrom-glass-shadow: rgba(56, 118, 165, 0.10);
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.bootrom-dashboard-root {
+  font-family: var(--font-body);
+  color: var(--bootrom-text-primary);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  isolation: isolate;
+}
+
+.font-display-grotesk {
+  font-family: var(--font-display);
+}
+
+/* Pastel Glassmorphism Reference Card & Pill Surfaces */
+.ref-glass-card {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(247, 252, 255, 0.42) 55%,
+    rgba(238, 247, 255, 0.50) 100%
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1.25px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 12px 32px -4px rgba(32, 86, 148, 0.075),
+    0 3px 10px -2px rgba(32, 86, 148, 0.04),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.94);
+  border-radius: 22px;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.22s ease;
+}
+
+.ref-glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 16px 36px -4px rgba(21, 112, 239, 0.10),
+    0 4px 12px -2px rgba(32, 86, 148, 0.05),
+    inset 0 1px 2px rgba(255, 255, 255, 0.98);
+}
+
+.ref-glass-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(246, 251, 255, 0.56) 100%
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1.25px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 6px 20px -2px rgba(32, 86, 148, 0.075),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+.ref-date-pill {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(244, 250, 255, 0.58) 100%
+  );
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1.25px solid rgba(255, 255, 255, 0.94);
+  border-radius: 9999px;
+  box-shadow:
+    0 8px 22px -3px rgba(32, 86, 148, 0.085),
+    0 2px 6px -1px rgba(32, 86, 148, 0.04),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.96);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ref-date-pill:hover {
+  border-color: rgba(255, 255, 255, 1);
+  box-shadow:
+    0 10px 26px -3px rgba(6, 182, 212, 0.12),
+    0 3px 8px -1px rgba(32, 86, 148, 0.05),
+    inset 0 1px 2px rgba(255, 255, 255, 1);
+}
+
+.ref-time-pill-active {
+  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 4px 14px rgba(6, 182, 212, 0.36),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.ref-filter-select {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(243, 250, 255, 0.60) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1.25px solid rgba(255, 255, 255, 0.94);
+  border-radius: 9999px;
+  box-shadow:
+    0 6px 18px -2px rgba(32, 86, 148, 0.075),
+    0 2px 5px -1px rgba(32, 86, 148, 0.035),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.96);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ref-filter-select:hover,
+.ref-filter-select:focus {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(246, 252, 255, 0.75) 100%
+  );
+  border-color: rgba(103, 232, 249, 0.9);
+  box-shadow:
+    0 8px 22px -2px rgba(6, 182, 212, 0.13),
+    inset 0 1px 2px rgba(255, 255, 255, 1);
+}
+
+/* LEVEL 1: Master Glassmorphism Material — Main Section Panels & Outer KPI Cards */
+.master-glass-card,
+.glass-panel,
+.glass-card-interactive {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.18) 52%,
+    rgba(224, 244, 255, 0.24) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow:
+    0 12px 34px -4px rgba(50, 115, 165, 0.11),
+    0 4px 12px -2px rgba(6, 182, 212, 0.06),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+    inset 1px 0 0 rgba(255, 255, 255, 0.45) !important;
+  border-radius: 18px;
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-interactive:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(240, 250, 255, 0.25) 52%,
+    rgba(218, 245, 255, 0.32) 100%
+  ) !important;
+  border-color: rgba(103, 232, 249, 0.85) !important;
+  box-shadow:
+    0 16px 40px -4px rgba(6, 182, 212, 0.15),
+    0 6px 16px -2px rgba(50, 115, 165, 0.10),
+    inset 0 1px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.45) !important;
+  transform: translateY(-2px);
+}
+
+/* LEVEL 2: Inner / Nested KPI Cards, Metric Boxes, Chart Sub-containers, Filters */
+.glass-inner-card,
+.glass-nested {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.24) 58%,
+    rgba(235, 248, 255, 0.30) 100%
+  ) !important;
+  backdrop-filter: blur(18px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  box-shadow:
+    0 6px 20px -2px rgba(50, 115, 165, 0.07),
+    0 2px 6px rgba(50, 115, 165, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.30) !important;
+  border-radius: 14px;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.glass-nested:hover {
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(242, 250, 255, 0.32) 100%
+  ) !important;
+  box-shadow:
+    0 8px 24px -2px rgba(6, 182, 212, 0.10),
+    inset 0 1px 1px rgba(255, 255, 255, 0.94) !important;
+}
+
+/* LEVEL 3: Highlighted / Active Cards / Callouts */
+.glass-highlight,
+.glass-active-filter {
+  background: linear-gradient(
+    135deg,
+    rgba(218, 250, 255, 0.46) 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    rgba(186, 242, 255, 0.34) 100%
+  ) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  border: 1px solid rgba(34, 211, 238, 0.55) !important;
+  box-shadow:
+    0 8px 24px -2px rgba(6, 182, 212, 0.12),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92) !important;
+  border-radius: 14px;
+}
+
+/* TOP TOOLBAR & NAVIGATION BAR */
+.glass-nav {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(235, 247, 255, 0.28) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow:
+    0 6px 28px rgba(50, 115, 165, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Soft glass badges & inputs */
+.subtle-badge {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(238, 248, 255, 0.26) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.74) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  box-shadow:
+    0 2px 10px rgba(50, 115, 165, 0.05),
+    inset 0 1px 1px rgba(255, 255, 255, 0.86) !important;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.neon-border {
+  border: 1px solid var(--color-neon-cyan);
+  box-shadow:
+    0 0 10px rgba(0, 243, 255, 0.3),
+    inset 0 0 5px rgba(0, 243, 255, 0.2);
+}
+
+.neon-text {
+  color: var(--color-neon-cyan);
+  text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+}
+
+.neon-button {
+  background: transparent;
+  border: 1px solid var(--color-neon-cyan);
+  color: var(--color-neon-cyan);
+  transition: all 0.3s ease;
+}
+
+.neon-button:hover {
+  background: var(--color-neon-cyan);
+  color: black;
+  box-shadow: 0 0 20px var(--color-neon-cyan);
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-gutter: stable;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(161, 161, 170, 0.28));
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(161, 161, 170, 0.4));
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* =========================================================
+   GLOBAL MOBILE TYPOGRAPHY, STICKY TABLE & TOUCH UTILITIES
+   ========================================================= */
+.bootrom-dashboard-root h1,
+.bootrom-dashboard-root h2,
+.bootrom-dashboard-root h3,
+.bootrom-dashboard-root h4,
+.bootrom-dashboard-root p,
+.bootrom-dashboard-root span {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.vvp-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: rgba(248, 252, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+thead .vvp-sticky-col {
+  z-index: 15;
+  background-color: rgba(241, 248, 255, 0.98);
+}
+
+tr:hover .vvp-sticky-col {
+  background-color: rgba(240, 251, 255, 0.98);
+}
+
+@media (max-width: 767px) {
+  .vvp-sticky-col::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -6px;
+    bottom: 0;
+    width: 6px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(15, 23, 42, 0.06), transparent);
+  }
+}
+
+/* =========================================================
+   LIGHT GLASSMORPHISM SCROLLBARS FOR VVP DASHBOARD
+   ========================================================= */
+.bootrom-dashboard-root,
+.bootrom-dashboard-root *,
+.vvp-glass-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.42) rgba(255, 255, 255, 0.55);
+}
+
+.bootrom-dashboard-root *::-webkit-scrollbar,
+.vvp-glass-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.bootrom-dashboard-root *::-webkit-scrollbar-track,
+.vvp-glass-scrollbar::-webkit-scrollbar-track {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(236, 246, 255, 0.52) 100%
+  );
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 2px rgba(32, 86, 148, 0.06);
+}
+
+.bootrom-dashboard-root *::-webkit-scrollbar-thumb,
+.vvp-glass-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    135deg,
+    rgba(148, 163, 184, 0.38) 0%,
+    rgba(103, 232, 249, 0.55) 100%
+  );
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 2px 6px rgba(32, 86, 148, 0.08);
+}
+
+.bootrom-dashboard-root *::-webkit-scrollbar-thumb:hover,
+.vvp-glass-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(6, 182, 212, 0.55) 0%,
+    rgba(34, 211, 238, 0.75) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.96);
+}
+
+.bootrom-dashboard-root *::-webkit-scrollbar-corner,
+.vvp-glass-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { FinsdkProvider } from "@meta-platform/ui";
 import "@meta-platform/ui/styles.css";
 import "./glass/glass.css";
+import "./dashboard.css";
 import { Toaster } from "sonner";
 import { App } from "./App";
 import { isPreviewMock } from "./preview/env";

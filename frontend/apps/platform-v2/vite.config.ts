@@ -11,6 +11,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@abi': path.resolve(__dirname, '../../../abi'),
+      '@': path.resolve(__dirname, 'src'),
       ...(localSdk ? { '@metanodejs/fiai-sdk': path.resolve(localSdk) } : {}),
     },
     dedupe: ['@metanodejs/fiai-sdk'],

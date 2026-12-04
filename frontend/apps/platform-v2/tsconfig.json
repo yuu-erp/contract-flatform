@@ -4,7 +4,8 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "rootDir": ".",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

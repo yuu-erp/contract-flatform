@@ -1,27 +1,42 @@
 # platform-v2
 
-Dashboard quản trị nền tảng, cắt lại UI theo phong cách **connect-wallet** (dashboard-cyber):
-nền pastel xanh có sóng, thẻ kính mờ, thanh điều hướng dạng pill nổi, nhấn gradient cyan.
+Dashboard quản trị nền tảng, giao diện **giữ nguyên như connect-wallet** (dashboard-cyber):
+cùng các mục trên trang tổng quan, bộ lọc chung (kỳ, khu vực, ô tìm tiệm/agent, so sánh kỳ trước)
+và các trang thống kê (Tăng trưởng, Điểm thưởng, Doanh thu, Chiến dịch, Game, F&B, Kỹ thuật, Lịch sử).
+App cũ `apps/platform` không bị sửa.
 
-Logic (hooks, lib, dialog, preview mock, đọc/ghi contract) giữ nguyên như `apps/platform`;
-app cũ không bị sửa.
+## Dữ liệu
 
-## Cấu trúc khác với `apps/platform`
+Phần UI chép từ connect-wallet (`src/components/dashboard`); chỉ lớp đọc dữ liệu (`src/contracts/*`)
+viết lại cho hợp đồng hệ mới, qua `PlatformContracts` (`src/contracts/platform-source.ts`):
 
-- `src/glass/glass.css` — token màu ghi đè `@meta-platform/ui` + lớp kính (`glass-card`, `glass-pill`, `glass-inner`, `cyan-gradient`, nền `aero-bg`).
-- `src/glass/GlassShell.tsx` — khung: nav dính trên cùng (logo, menu pill, nút "Tạo agent", tài khoản), thẻ nội dung chính + cột phải.
-- `src/glass/primitives.tsx` — `ColumnHeader`, `ColumnSection`, `ListRow`, `KpiTile`, `UnderlineTabs`, `SearchPill`, `ListPager`, `RailCard`, `RailRow` cùng API với bản trong `@meta-platform/ui`, nên các trang chỉ đổi nguồn import.
-- `public/assets/bg-section-*.png` — ảnh nền lấy từ connect-wallet.
-- Không gọi `initDisplay()`: giao diện cố định nền sáng.
+| Trang / mục | Nguồn trên hệ mới |
+|---|---|
+| Danh sách tiệm (bộ lọc, ô tìm) | `BranchRegistry` + hồ sơ FullDB, chủ agent từ `AgentRegistry` |
+| Doanh thu giờ máy / F&B | `Ledger.rollup` theo chi nhánh: doanh thu thuần NET / IQR |
+| Nạp ví, chi ví, số dư ví | `Ledger.rollup` (walletTopup/Spend/Credit), `Ledger.walletLiability` |
+| Lịch sử | FullDB `ledger` của từng agent (nạp, trừ ví, bán, hoàn, điều chỉnh) |
+| Nhân sự chi nhánh | `AgentAccess.membersOf` |
+
+Chưa có trên hệ mới nên giữ khung và để trống ("—" / 0): số máy, phiên chơi, giờ dùng, game,
+món F&B, số đơn, điểm thưởng (token B), chiến dịch, kỹ thuật.
+
+## Quyền và cài đặt
+
+- Chỉ ví Owner / Admin nền tảng (hoặc đang chờ nhận owner) mở được dashboard (`dashboard-access-gate.tsx`).
+- Nút Cài đặt (bánh răng) mở các trang quản trị của app cũ: agent & chi nhánh (`/agents`, `/agents/:id`,
+  `/branches/:id`), nhật ký quản trị (`/audit`), hệ thống (`/system`, chỉ Owner/Admin).
 
 ## Chạy
 
 ```bash
-# xem trước với dữ liệu giả (không cần ví / chain)
+# xem trước với dữ liệu giả (không cần ví / chain); "Đổi ví" lần lượt đổi vai trò ví giả
 VITE_PREVIEW=mock pnpm dev        # http://localhost:5175/platform-v2/
 
 pnpm build                         # base: /platform-v2/
 ```
+
+Bút toán giả trong `@meta-platform/chain` có mốc thời gian năm 2024: trang Lịch sử chỉ thấy dữ liệu khi chọn kỳ "Tất cả".
 
 Nếu `@metanodejs/fiai-sdk` trong lockfile trỏ tới thư mục không có trên máy, đặt
 `FIAI_SDK_PATH=<đường dẫn>/metanode-finsdk/packages/fiai-sdk` trước lệnh.
