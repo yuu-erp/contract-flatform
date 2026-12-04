@@ -24,15 +24,28 @@ FIAI_SDK_PATH=/đường/tới/metanode-finsdk/packages/fiai-sdk pnpm --filter p
 
 Cấu hình trong `apps/platform/vite.config.ts` và `apps/platform-v2/vite.config.ts`.
 
+## Đồng bộ contract → frontend
+
+Sau `make build` hoặc khi đổi Solidity:
+
+```bash
+make sync-frontend
+# hoặc: cd frontend && pnpm sync-contracts
+```
+
+(`make abi` → `gen-contracts.mjs` → build `@meta-platform/chain`.)
+
 ## Chạy app
 
 ```bash
 cd frontend
-pnpm --filter platform dev    # http://localhost:5173/platform/
-pnpm --filter platform-v2 dev # quản trị nền tảng (tạo agent, chi nhánh)
-pnpm --filter cyber dev       # http://localhost:5175/cyber/ — Owner (thêm manager), Manager, Staff; cần apps/cyber/.env.local
-pnpm --filter station dev     # http://localhost:5176/station/ — máy trạm (giả lập)
+pnpm --filter platform dev      # http://localhost:5173/platform/
+pnpm --filter platform-v2 dev   # http://localhost:5174/platform-v2/ (mock: VITE_PREVIEW=mock)
+pnpm --filter cyber dev         # http://localhost:5175/cyber/ — cần apps/cyber/.env (VITE_BRANCH_DOMAIN)
+pnpm --filter station dev       # http://localhost:5176/station/
 ```
+
+Deployments: `deployments/platform-<chainId>.json`. Bổ sung proxy NET / Resource: `deployments/platform-991.local.json` (mẫu `platform-991.local.json.example`).
 
 ## Kiểm tra
 

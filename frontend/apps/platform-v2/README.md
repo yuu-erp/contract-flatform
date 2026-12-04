@@ -31,7 +31,7 @@ món F&B, số đơn, điểm thưởng (token B), chiến dịch, kỹ thuật.
 
 ```bash
 # xem trước với dữ liệu giả (không cần ví / chain); "Đổi ví" lần lượt đổi vai trò ví giả
-VITE_PREVIEW=mock pnpm dev        # http://localhost:5175/platform-v2/
+VITE_PREVIEW=mock pnpm dev        # http://localhost:5174/platform-v2/
 
 pnpm build                         # base: /platform-v2/
 ```

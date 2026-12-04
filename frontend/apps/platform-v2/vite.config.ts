@@ -20,7 +20,7 @@ export default defineConfig({
     include: ['@metanodejs/fiai-sdk'],
   },
   server: {
-    port: 5175,
+    port: 5174,
     fs: {
       allow: [path.resolve(__dirname, '../../..')],
     },

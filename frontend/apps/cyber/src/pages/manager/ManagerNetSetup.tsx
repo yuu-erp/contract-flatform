@@ -35,7 +35,20 @@ export function ManagerNetSetup() {
 function ChainNetSetup() {
   const gate = useGate()
   const manager = useNetManager(cyberDeployments, cyberEnv.netMock)
-  if (!gate || !manager) return <ContentPanel>Đang nối ví…</ContentPanel>
+  const missing = missingNetKeys(cyberDeployments)
+  if (!gate) return <ContentPanel>Đang nối ví…</ContentPanel>
+  if (!manager && !cyberEnv.netMock && missing.length) {
+    return (
+      <ContentPanel>
+        <Notice tone="danger">
+          Chưa cấu hình contract NET trên chain {cyberEnv.chainId}. Thiếu trong deployments: <code>{missing.join(', ')}</code>.
+          Chạy <code>make deploy-resource</code> rồi <code>make deploy-net</code>, điền vào{' '}
+          <code>deployments/platform-{cyberEnv.chainId}.local.json</code>, đặt <code>VITE_NET_MOCK=0</code>, reload trang.
+        </Notice>
+      </ContentPanel>
+    )
+  }
+  if (!manager) return <ContentPanel>Đang nối ví… (chọn ví Manager+ để ký giao dịch)</ContentPanel>
   return <NetSetupView manager={manager} branchId={gate.branchId} />
 }
 

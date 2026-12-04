@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {console2} from "forge-std/Script.sol";
+import {VmSafe} from "forge-std/Vm.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {DeployModule} from "./DeployModule.s.sol";
 import {ModuleCatalog} from "./ModuleCatalog.sol";
@@ -125,7 +126,12 @@ contract DeployNet is DeployModule {
         uint256 pk = vm.envUint("PRIVATE_KEY");
         (Platform memory p, string memory path) = _platformFromFile();
         string memory json = vm.readFile(path);
-        if (vm.keyExistsJson(json, ".netSessionsProxy")) revert("netSessionsProxy da co trong file deploy");
+        bool isDryRun = vm.isContext(VmSafe.ForgeContext.ScriptDryRun);
+        if (vm.keyExistsJson(json, ".netSessionsProxy")) {
+            address existingSessions = vm.parseJsonAddress(json, ".netSessionsProxy");
+            (bool known, uint8 mid) = Registry(p.registry).moduleOf(existingSessions);
+            if (existingSessions.code.length != 0 && known && mid == NET_ID) revert("netSessionsProxy da deploy that");
+        }
         if (!vm.keyExistsJson(json, ".resourceProxy")) revert("chay make deploy-resource truoc");
         Deps memory d = Deps({
             access: vm.parseJsonAddress(json, ".accessProxy"),
@@ -142,15 +148,17 @@ contract DeployNet is DeployModule {
         vm.stopBroadcast();
         _broadcasting = false;
 
-        vm.writeJson(vm.toString(out.catalogProxy), path, ".netCatalogProxy");
-        vm.writeJson(vm.toString(out.catalogImpl), path, ".netCatalogImpl");
-        vm.writeJson(vm.toString(out.sessionsProxy), path, ".netSessionsProxy");
-        vm.writeJson(vm.toString(out.sessionsImpl), path, ".netSessionsImpl");
-        vm.writeJson(vm.toString(out.activityProxy), path, ".netActivityProxy");
-        vm.writeJson(vm.toString(out.activityImpl), path, ".netActivityImpl");
+        if (!isDryRun) {
+            vm.writeJson(vm.toString(out.catalogProxy), path, ".netCatalogProxy");
+            vm.writeJson(vm.toString(out.catalogImpl), path, ".netCatalogImpl");
+            vm.writeJson(vm.toString(out.sessionsProxy), path, ".netSessionsProxy");
+            vm.writeJson(vm.toString(out.sessionsImpl), path, ".netSessionsImpl");
+            vm.writeJson(vm.toString(out.activityProxy), path, ".netActivityProxy");
+            vm.writeJson(vm.toString(out.activityImpl), path, ".netActivityImpl");
+            console2.log("wrote", path);
+        }
         console2.log("netCatalogProxy", out.catalogProxy);
         console2.log("netSessionsProxy", out.sessionsProxy);
         console2.log("netActivityProxy", out.activityProxy);
-        console2.log("wrote", path);
     }
 }

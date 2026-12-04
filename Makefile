@@ -37,6 +37,11 @@ legacy-inventory:
 	python3 scripts/legacy/inventory.py
 
 # ABI thuần (mảng JSON, không bytecode) cho client. Commit thư mục abi/.
+# Xuất ABI + sinh lại lớp TypeScript trong @meta-platform/chain (sau khi đổi contract).
+sync-frontend: abi
+	node frontend/packages/chain/scripts/gen-contracts.mjs
+	cd frontend && pnpm --filter @meta-platform/chain build
+
 abi:
 	mkdir -p abi
 	forge inspect PlatformAccess abi --json > abi/PlatformAccess.json

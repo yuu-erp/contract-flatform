@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "pnpm -r build",
+    "sync-contracts": "cd .. && make sync-frontend",
     "lint": "node scripts/check-deps.mjs && pnpm -r lint",
     "test": "pnpm -r test"
   }
