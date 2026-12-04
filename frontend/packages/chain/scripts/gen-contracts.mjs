@@ -20,6 +20,11 @@ const CONFIG = [
   { file: 'NetCatalog.json', exportName: 'netCatalog', className: 'NetCatalogContract' },
   { file: 'NetSessions.json', exportName: 'netSessions', className: 'NetSessionsContract' },
   { file: 'NetActivity.json', exportName: 'netActivity', className: 'NetActivityContract' },
+  { file: 'Duty.json', exportName: 'duty', className: 'DutyContract' },
+  { file: 'Permission.json', exportName: 'permission', className: 'PermissionContract' },
+  { file: 'CustomerDesk.json', exportName: 'customerDesk', className: 'CustomerDeskContract' },
+  { file: 'AgentUserRegistry.json', exportName: 'agentUserRegistry', className: 'AgentUserRegistryContract' },
+  { file: 'DelegateRegistry.json', exportName: 'delegateRegistry', className: 'DelegateRegistryContract' },
 ]
 
 function isConstGetter(name) {
@@ -105,6 +110,11 @@ ${methods}
     netCatalog: 'net-catalog.contract.ts',
     netSessions: 'net-sessions.contract.ts',
     netActivity: 'net-activity.contract.ts',
+    duty: 'duty.contract.ts',
+    permission: 'permission.contract.ts',
+    customerDesk: 'customer-desk.contract.ts',
+    agentUserRegistry: 'agent-user-registry.contract.ts',
+    delegateRegistry: 'delegate-registry.contract.ts',
   }[cfg.exportName]
 
   writeFileSync(path.join(outDir, fixedName), fileBody)

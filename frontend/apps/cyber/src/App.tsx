@@ -12,6 +12,8 @@ import { VouchersView } from './pages/player/VouchersView'
 import { ManagerFloor } from './pages/manager/ManagerFloor'
 import { ManagerLayout } from './pages/manager/ManagerLayout'
 import { ManagerNetSetup } from './pages/manager/ManagerNetSetup'
+import { ManagerTeam } from './pages/manager/ManagerTeam'
+import { StaffMemberDesk } from './pages/staff/StaffMemberDesk'
 import {
   ManagerMaintenance,
   ManagerMembers,
@@ -86,6 +88,7 @@ export function AppRoutes() {
           <Route path="pricing" element={<ManagerPricing />} />
           <Route path="maintenance" element={<ManagerMaintenance />} />
           <Route path="net" element={<ManagerNetSetup />} />
+          <Route path="team" element={<ManagerTeam />} />
           <Route path="*" element={<ComingSoon title="Màn Manager" />} />
         </Route>
         <Route
@@ -102,6 +105,7 @@ export function AppRoutes() {
           <Route path="orders" element={<StaffOrders />} />
           <Route path="members" element={<StaffMembers />} />
           <Route path="shift" element={<StaffShift />} />
+          <Route path="member-desk" element={<StaffMemberDesk />} />
           <Route path="*" element={<ComingSoon title="Màn Staff" />} />
         </Route>
         <Route path="player" element={<PlayerLayout />}>

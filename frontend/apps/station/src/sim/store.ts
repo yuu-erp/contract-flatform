@@ -43,6 +43,8 @@ export type Action =
   | { type: 'tick'; seconds: number }
   | { type: 'speed'; speed: number }
   | { type: 'login'; username: string; password: string }
+  /** Đã xác thực ngoài reducer (chain / giả lập): thêm tài khoản nếu chưa có, đặt số dư nếu biết, mở phiên. */
+  | { type: 'loginAs'; username: string; name: string; balance: number | null }
   | { type: 'logout'; reason: CloseReason }
   | { type: 'topup'; amount: number; method: TopupMethod }
   | { type: 'confirmTopup'; id: number }
@@ -147,6 +149,18 @@ export function reduce(s: StationState, a: Action): Result {
       const r = startSession(acc, s.now, currentPrice(s))
       if (!r.ok) return { state: s, error: r.error }
       return { state: { ...s, session: r.session, lastClose: null, accounts: setBalance(s, acc.username, () => r.balance) } }
+    }
+    case 'loginAs': {
+      if (s.session) return { state: s, error: 'Máy đang có phiên' }
+      const username = a.username.trim().toLowerCase()
+      const known = s.accounts.find((x) => x.username === username)
+      const acc: Account = { ...(known ?? { username, password: '', name: a.name, balance: 0, bonus: 0 }), name: a.name }
+      if (a.balance !== null) acc.balance = a.balance
+      const accounts = known ? s.accounts.map((x) => (x.username === username ? acc : x)) : [...s.accounts, acc]
+      const r = startSession(acc, s.now, currentPrice(s))
+      if (!r.ok) return { state: { ...s, accounts }, error: r.error }
+      const next = { ...s, accounts }
+      return { state: { ...next, session: r.session, lastClose: null, accounts: setBalance(next, username, () => r.balance) } }
     }
     case 'logout':
       return { state: close(s, a.reason) }
