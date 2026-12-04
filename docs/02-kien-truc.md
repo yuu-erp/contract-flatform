@@ -63,7 +63,8 @@ Mỗi contract trả lời **đúng một câu hỏi** (luật L4). Tính năng 
 | T2 | `CustomerDesk` | Nhân viên này có được thao tác trên tài khoản khách không? (ADR 0035) | ✅ (`docs/modules/tenant-delegate.md`) | `src/shared/desk/` |
 | T2 | `Resource` | Thiết bị này là gì, thuộc chi nhánh nào, module nào, khoá ký nào, còn dùng không? | ✅ ([ADR 0036](adr/0036-resource.md)) | `src/shared/resource/` |
 | T3 | `NetCatalog` | Chi nhánh có khu nào, giá giờ bao nhiêu lúc này, máy trạm nào thuộc khu nào, đang trạng thái gì? | ✅ (`docs/modules/net.md`) | `src/modules/net/` |
-| T3 | `NetSessions` | Máy này đang có ai chơi, từ khi nào, đã tính tiền tới đâu? (19,1 KB + library `NetSessionsRecorder`) | ✅ (`docs/modules/net.md`) | `src/modules/net/` |
+| T3 | `NetSessions` | Máy này đang có ai chơi, từ khi nào, đã tính tiền tới đâu? (19,4 KB + library `NetSessionsRecorder`) | ✅ (`docs/modules/net.md`) | `src/modules/net/` |
+| T3 | `NetActivity` | Máy nào đang bật, đang chạy ứng dụng gì; máy nào cài ứng dụng nào? (19,6 KB + library `NetActivityRecorder`; lịch sử ở FullDB) | ✅ ([ADR 0037](adr/0037-net-hoat-dong-may.md), `docs/modules/net.md` mục 12) | `src/modules/net/` |
 | T3 | `modules/iqr/*` | Thực đơn, khuyến mãi quán, đơn/bàn (máy trạng thái), đặt bàn | Chưa | `src/modules/iqr/` |
 | T3 | `modules/loyalty/*` | Thành viên, điểm theo batch có hạn, hạng, chiến dịch, voucher | Chưa | `src/modules/loyalty/` |
 | T3 | `modules/enterprise/*` | Chấm công doanh nghiệp, nghỉ phép, thiết bị chấm công (sau) | Sau | `src/modules/enterprise/` |
@@ -148,6 +149,7 @@ Chi tiết: ADR 0031.
 | 0034 | Thư mục theo tầng | **Chốt** (`docs/adr/0034-thu-muc-theo-tang.md`) |
 | 0035 | Thao tác nhân viên trên tài khoản khách | **Chốt, đã cài** — phương án B, `CustomerDesk` (`docs/adr/0035-thao-tac-nhan-vien-tren-tai-khoan.md`) |
 | 0036 | Resource: định danh thiết bị dùng chung | **Chốt, đã cài** (`docs/adr/0036-resource.md`) |
+| 0037 | NET ghi nhận hoạt động máy và ứng dụng (`NetActivity`), thống kê qua FullDB | **Đề xuất**, đã cài, chờ người dùng duyệt (`docs/adr/0037-net-hoat-dong-may.md`) |
 
 ## 10. Nợ kiến trúc hiện có (đo 2026-11-26)
 

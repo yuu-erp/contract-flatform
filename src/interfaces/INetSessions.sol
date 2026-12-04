@@ -25,6 +25,7 @@ interface INetSessions {
         uint32 seq; // số lần trừ ví (refId = keccak(sessionId, seq))
         uint128 charged; // tổng đã trừ
         uint8 rem; // phần lẻ chưa thu, đơn vị xu/60 (< 60)
+        uint32 chargedMinutes; // tổng số phút đã tính tiền (ADR 0037; cùng slot với `charged`)
     }
 
     /// @notice Bản ghi FullDB của phiên đã đóng. Chỉ nối thêm trường vào cuối.
@@ -39,6 +40,7 @@ interface INetSessions {
         uint64 endedAt;
         uint128 charged;
         CloseReason reason;
+        uint64 chargedSeconds; // số giây đã tính tiền (ADR 0037; bản ghi cũ không có trường này)
     }
 
     error ZeroAddress();

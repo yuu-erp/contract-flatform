@@ -145,7 +145,14 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         if (d.branchId != z.branchId) revert WrongBranch(z.branchId, d.branchId);
         uint64[] storage list = $.stationsOf[z.branchId];
         if (list.length >= MAX_STATIONS) revert TooManyStations(z.branchId);
-        $.stations[deviceId] = Station({zoneId: zoneId, state: StationState.Idle, inUse: false, label: label});
+        $.stations[deviceId] = Station({
+            zoneId: zoneId,
+            state: StationState.Idle,
+            inUse: false,
+            label: label,
+            addedAt: uint64(block.timestamp),
+            stateAt: 0
+        });
         list.push(deviceId);
         emit StationSet(EVENT_VERSION, z.branchId, deviceId, zoneId, StationState.Idle, label, actor);
     }
@@ -177,12 +184,24 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
                 || (from == StationState.Reserved && state == StationState.Idle)
         ) {
             perm = PERM_RESERVE;
+        } else if (
+            (state == StationState.Retired && (from == StationState.Idle || from == StationState.Maintenance))
+                || (from == StationState.Retired && state == StationState.Idle)
+        ) {
+            perm = PERM_STATIONS;
         } else {
             revert InvalidState(from, state);
         }
         address actor = _authorize(branchId, perm);
         if (st.inUse) revert StationInUse(deviceId);
+        if (from == StationState.Retired) {
+            // Kích hoạt lại: thiết bị phải còn dùng được ở Resource (chưa bị vô hiệu, đúng module, đúng chi nhánh).
+            IResource.Device memory d = _s().resource.getDevice(deviceId);
+            if (d.status != IResource.Status.Active || d.moduleId != MODULE_ID) revert InvalidDevice(deviceId);
+            if (d.branchId != branchId) revert WrongBranch(branchId, d.branchId);
+        }
         st.state = state;
+        st.stateAt = uint64(block.timestamp);
         emit StationSet(EVENT_VERSION, branchId, deviceId, st.zoneId, state, st.label, actor);
     }
 

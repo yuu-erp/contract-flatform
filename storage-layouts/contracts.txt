@@ -16,6 +16,7 @@ impl    src/shared/desk/CustomerDesk.sol:CustomerDesk
 impl    src/modules/net/NetCatalog.sol:NetCatalog
 impl    src/modules/net/NetSessions.sol:NetSessions
 impl    src/shared/resource/Resource.sol:Resource
+impl    src/modules/net/NetActivity.sol:NetActivity
 harness test/layout/PlatformLayouts.sol:PlatformAccessLayout
 harness test/layout/PlatformLayouts.sol:PlatformAccessedLayout
 harness test/layout/PlatformLayouts.sol:HistoryIndexLayout
@@ -45,3 +46,5 @@ harness test/layout/PlatformLayouts.sol:NetCatalogLayout
 harness test/layout/PlatformLayouts.sol:NetCatalogRowsLayout
 harness test/layout/PlatformLayouts.sol:NetSessionsLayout
 harness test/layout/PlatformLayouts.sol:NetSessionsRowsLayout
+harness test/layout/PlatformLayouts.sol:NetActivityLayout
+harness test/layout/PlatformLayouts.sol:NetActivityRowsLayout

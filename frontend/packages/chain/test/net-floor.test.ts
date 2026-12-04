@@ -52,6 +52,13 @@ describe('chuẩn hoá kết quả SDK dạng object có tên', () => {
       label: 'R-1',
       state: 'reserved',
       inUse: true,
+      addedAt: 0,
+      stateAt: 0,
+    })
+    expect(toFloorStation(4, { zoneId: '2', state: '4', inUse: false, label: 'R-2', addedAt: '100', stateAt: '200' })).toMatchObject({
+      state: 'retired',
+      addedAt: 100,
+      stateAt: 200,
     })
     expect(toFloorSession(9, { account: TEO, startedAt: 1, chargedUntil: 61, lastBeat: 61, charged: '166' })).toMatchObject({
       id: 9,

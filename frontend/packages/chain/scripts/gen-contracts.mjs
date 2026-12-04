@@ -19,6 +19,7 @@ const CONFIG = [
   { file: 'Resource.json', exportName: 'resource', className: 'ResourceContract' },
   { file: 'NetCatalog.json', exportName: 'netCatalog', className: 'NetCatalogContract' },
   { file: 'NetSessions.json', exportName: 'netSessions', className: 'NetSessionsContract' },
+  { file: 'NetActivity.json', exportName: 'netActivity', className: 'NetActivityContract' },
 ]
 
 function isConstGetter(name) {
@@ -103,6 +104,7 @@ ${methods}
     resource: 'resource.contract.ts',
     netCatalog: 'net-catalog.contract.ts',
     netSessions: 'net-sessions.contract.ts',
+    netActivity: 'net-activity.contract.ts',
   }[cfg.exportName]
 
   writeFileSync(path.join(outDir, fixedName), fileBody)

@@ -6,6 +6,8 @@ import {DeployNet} from "../../script/DeployNet.s.sol";
 import {DeployModule} from "../../script/DeployModule.s.sol";
 import {NetCatalog} from "../../src/modules/net/NetCatalog.sol";
 import {NetSessions} from "../../src/modules/net/NetSessions.sol";
+import {NetActivity} from "../../src/modules/net/NetActivity.sol";
+import {INetActivity} from "../../src/interfaces/INetActivity.sol";
 import {IRegistry} from "../../src/interfaces/IRegistry.sol";
 import {ILedger} from "../../src/interfaces/ILedger.sol";
 import {IAgentUserRegistry} from "../../src/interfaces/IAgentUserRegistry.sol";
@@ -41,6 +43,11 @@ contract DeployNetTest is PlatformFixture {
         assertEq(lic.maxAmount, 500_000);
         assertTrue(historyIndex.canWrite(d.sessionsProxy, "net_sessions"));
         assertEq(catalog.sessions(), d.sessionsProxy);
+        NetActivity activity = NetActivity(d.activityProxy);
+        (known, id) = modules.moduleOf(d.activityProxy);
+        assertTrue(known && id == 1);
+        assertTrue(historyIndex.canWrite(d.activityProxy, "net_app_runs"));
+        assertTrue(historyIndex.canWrite(d.activityProxy, "net_uptime"));
 
         // Diễn tập: đăng ký máy → khu → khách mở máy → heartbeat → đóng.
         uint64 a = _createAgent(agentOwner);
@@ -66,7 +73,18 @@ contract DeployNetTest is PlatformFixture {
         vm.prank(pc);
         net.heartbeat(dev);
         vm.prank(pc);
+        uint64 game = activity.registerApp(dev, INetActivity.AppKind.Game, "Valorant", "FPS", "Riot");
+        uint64[] memory add = new uint64[](1);
+        add[0] = game;
+        vm.prank(pc);
+        activity.setInstalled(dev, add, new uint64[](0));
+        vm.prank(pc);
+        activity.appStarted(dev, game);
+        vm.prank(pc);
+        activity.shutdown(dev);
+        vm.prank(pc);
         net.stop(dev);
         assertEq(ledger.balanceOf(a, khach), 9000);
+        assertEq(activity.runsOf(dev).length, 0);
     }
 }

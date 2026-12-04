@@ -247,6 +247,16 @@
             "name": "label",
             "type": "string",
             "internalType": "string"
+          },
+          {
+            "name": "addedAt",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "stateAt",
+            "type": "uint64",
+            "internalType": "uint64"
           }
         ]
       }

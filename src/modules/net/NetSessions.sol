@@ -274,6 +274,7 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
         }
         uint256 amount = x / 60;
         s.rem = uint8(x % 60);
+        s.chargedMinutes += uint32(minutes_);
         // Bị chặn bởi MAX_CHUNK (NET tạm dừng / máy mất mạng lâu): bỏ qua phần còn lại, không tính dồn ở lần sau.
         s.chargedUntil = uint64(!outOfBalance && until > from + MAX_CHUNK ? until : from + minutes_ * 60);
         if (amount == 0) return outOfBalance;
@@ -317,7 +318,8 @@ contract NetSessions is PlatformAccessed, EIP712Upgradeable, INetSessions, IHook
                 startedAt: s.startedAt,
                 endedAt: endedAt,
                 charged: s.charged,
-                reason: reason
+                reason: reason,
+                chargedSeconds: uint64(s.chargedMinutes) * 60
             })
         );
     }

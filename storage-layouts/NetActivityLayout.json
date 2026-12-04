@@ -1,0 +1,116 @@
+[
+ [
+  "s",
+  0,
+  0,
+  "struct NetActivity.ActivityStorage"
+ ],
+ [
+  "s.branches",
+  0,
+  0,
+  "contract IBranchRegistry"
+ ],
+ [
+  "s.permission",
+  1,
+  0,
+  "contract IPermission"
+ ],
+ [
+  "s.delegate",
+  2,
+  0,
+  "contract IDelegateRegistry"
+ ],
+ [
+  "s.resource",
+  3,
+  0,
+  "contract IResource"
+ ],
+ [
+  "s.catalog",
+  4,
+  0,
+  "contract INetCatalog"
+ ],
+ [
+  "s.sessions",
+  5,
+  0,
+  "contract INetSessions"
+ ],
+ [
+  "s.history",
+  6,
+  0,
+  "contract IHistoryIndex"
+ ],
+ [
+  "s.appCount",
+  6,
+  20,
+  "uint64"
+ ],
+ [
+  "s.runCount",
+  7,
+  0,
+  "uint64"
+ ],
+ [
+  "s.apps",
+  8,
+  0,
+  "mapping(uint64 => struct INetActivity.App)"
+ ],
+ [
+  "s.appsOf",
+  9,
+  0,
+  "mapping(uint64 => uint64[])"
+ ],
+ [
+  "s.appByName",
+  10,
+  0,
+  "mapping(uint64 => mapping(bytes32 => uint64))"
+ ],
+ [
+  "s.presence",
+  11,
+  0,
+  "mapping(uint64 => struct INetActivity.Presence)"
+ ],
+ [
+  "s.installed",
+  12,
+  0,
+  "mapping(uint64 => uint64[])"
+ ],
+ [
+  "s.installPos",
+  13,
+  0,
+  "mapping(uint64 => mapping(uint64 => uint256))"
+ ],
+ [
+  "s.runs",
+  14,
+  0,
+  "mapping(uint64 => struct INetActivity.Run)"
+ ],
+ [
+  "s.runsOf",
+  15,
+  0,
+  "mapping(uint64 => uint64[])"
+ ],
+ [
+  "s.runOfApp",
+  16,
+  0,
+  "mapping(uint64 => mapping(uint64 => uint64))"
+ ]
+]

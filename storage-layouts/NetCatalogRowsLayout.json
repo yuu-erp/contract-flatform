@@ -82,5 +82,17 @@
   4,
   0,
   "string"
+ ],
+ [
+  "stationRow.addedAt",
+  5,
+  0,
+  "uint64"
+ ],
+ [
+  "stationRow.stateAt",
+  5,
+  8,
+  "uint64"
  ]
 ]

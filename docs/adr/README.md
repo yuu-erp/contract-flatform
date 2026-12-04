@@ -34,3 +34,4 @@ Mỗi quyết định lớn một file `NNNN-ten-ngan.md`. Track xây hệ mới
 | [0034](0034-thu-muc-theo-tang.md) | Thư mục theo tầng | Chốt |
 | [0035](0035-thao-tac-nhan-vien-tren-tai-khoan.md) | Thao tác nhân viên trên tài khoản khách (T1 không gọi lên T2) | Chốt, đã cài |
 | [0036](0036-resource.md) | Resource: định danh thiết bị dùng chung | Chốt |
+| [0037](0037-net-hoat-dong-may.md) | NET ghi nhận hoạt động máy và ứng dụng (`NetActivity`), thống kê qua FullDB | Đề xuất |

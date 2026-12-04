@@ -3,6 +3,8 @@ pragma solidity 0.8.28;
 
 import {NetFixture} from "./NetFixture.sol";
 import {INetCatalog} from "../../../src/interfaces/INetCatalog.sol";
+import {INetSessions} from "../../../src/interfaces/INetSessions.sol";
+import {IResource} from "../../../src/interfaces/IResource.sol";
 import {IPermission} from "../../../src/interfaces/IPermission.sol";
 import {IRegistry} from "../../../src/interfaces/IRegistry.sol";
 import {IBranchRegistry} from "../../../src/interfaces/IBranchRegistry.sol";
@@ -116,6 +118,49 @@ contract NetCatalogTest is NetFixture {
         catalog.setStationState(dev1, INetCatalog.StationState.Maintenance);
         catalog.setStationState(dev1, INetCatalog.StationState.Idle);
         vm.stopPrank();
+    }
+
+    /// @dev ADR 0037: Idle/Maintenance → Retired → Idle (quyền NET 5); máy Retired không mở phiên được.
+    function test_retireAndReactivate() public {
+        assertEq(catalog.getStation(dev1).addedAt, block.timestamp);
+        assertEq(catalog.getStation(dev1).stateAt, 0);
+
+        vm.prank(staff);
+        vm.expectRevert();
+        catalog.setStationState(dev1, INetCatalog.StationState.Retired);
+
+        vm.warp(block.timestamp + 1 hours);
+        vm.startPrank(branchManager);
+        catalog.setStationState(dev1, INetCatalog.StationState.Maintenance);
+        catalog.setStationState(dev1, INetCatalog.StationState.Retired);
+        INetCatalog.Station memory st = catalog.getStation(dev1);
+        assertEq(uint8(st.state), uint8(INetCatalog.StationState.Retired));
+        assertEq(st.stateAt, block.timestamp);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                INetCatalog.InvalidState.selector, INetCatalog.StationState.Retired, INetCatalog.StationState.Reserved
+            )
+        );
+        catalog.setStationState(dev1, INetCatalog.StationState.Reserved);
+        vm.stopPrank();
+
+        _fund(teo, b1, 100_000);
+        vm.prank(branchManager);
+        vm.expectRevert(abi.encodeWithSelector(INetSessions.StationNotIdle.selector, dev1));
+        net.startByStaff(dev1, teo);
+
+        // Kích hoạt lại cần thiết bị còn Active ở Resource.
+        vm.prank(branchManager);
+        resource.setDeviceStatus(dev1, IResource.Status.Disabled);
+        vm.prank(branchManager);
+        vm.expectRevert(abi.encodeWithSelector(INetCatalog.InvalidDevice.selector, dev1));
+        catalog.setStationState(dev1, INetCatalog.StationState.Idle);
+        vm.startPrank(branchManager);
+        resource.setDeviceStatus(dev1, IResource.Status.Active);
+        catalog.setStationState(dev1, INetCatalog.StationState.Idle);
+        net.startByStaff(dev1, teo);
+        vm.stopPrank();
+        assertTrue(catalog.getStation(dev1).inUse);
     }
 
     function test_setInUse_onlySessions() public {

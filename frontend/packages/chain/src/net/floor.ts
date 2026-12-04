@@ -16,7 +16,7 @@ export type NetFloorReader = {
   getSession(sessionId: unknown): Promise<unknown>
 }
 
-export type StationState = 'idle' | 'reserved' | 'maintenance'
+export type StationState = 'idle' | 'reserved' | 'maintenance' | 'retired'
 
 export type FloorZone = { id: number; name: string; pricePerHour: number; active: boolean }
 
@@ -28,6 +28,8 @@ export type FloorSession = {
   lastBeat: number
   /** Tổng xu đã trừ của phiên. */
   charged: bigint
+  /** Số phút đã tính tiền (ADR 0037). */
+  chargedMinutes: number
 }
 
 export type FloorStation = {
@@ -36,13 +38,17 @@ export type FloorStation = {
   label: string
   state: StationState
   inUse: boolean
+  /** Unix giây lúc thêm máy (0 = máy thêm trước bản ADR 0037). */
+  addedAt: number
+  /** Unix giây lần đổi trạng thái gần nhất (0 = chưa đổi từ khi thêm). */
+  stateAt: number
   session?: FloorSession
 }
 
 export type BranchFloor = { zones: FloorZone[]; stations: FloorStation[] }
 
 const ZONE_FIELDS = ['branchId', 'active', 'pricePerHour', 'name'] as const
-const STATION_FIELDS = ['zoneId', 'state', 'inUse', 'label'] as const
+const STATION_FIELDS = ['zoneId', 'state', 'inUse', 'label', 'addedAt', 'stateAt'] as const
 const SESSION_FIELDS = [
   'deviceId',
   'branchId',
@@ -54,9 +60,10 @@ const SESSION_FIELDS = [
   'seq',
   'charged',
   'rem',
+  'chargedMinutes',
 ] as const
-/** `INetCatalog.StationState`: 0 None, 1 Idle, 2 Reserved, 3 Maintenance. */
-const STATES: Record<number, StationState> = { 1: 'idle', 2: 'reserved', 3: 'maintenance' }
+/** `INetCatalog.StationState`: 0 None, 1 Idle, 2 Reserved, 3 Maintenance, 4 Retired (ADR 0037). */
+const STATES: Record<number, StationState> = { 1: 'idle', 2: 'reserved', 3: 'maintenance', 4: 'retired' }
 /** Trần máy / chi nhánh của NetCatalog (MAX_STATIONS). */
 const PAGE = 64
 
@@ -79,6 +86,7 @@ export function toFloorSession(id: number, raw: unknown): FloorSession {
     chargedUntil: asNumber(s.chargedUntil),
     lastBeat: asNumber(s.lastBeat),
     charged: asBigInt(s.charged),
+    chargedMinutes: asNumber(s.chargedMinutes),
   }
 }
 
@@ -90,6 +98,8 @@ export function toFloorStation(deviceId: number, raw: unknown): Omit<FloorStatio
     label: asString(s.label),
     state: STATES[asNumber(s.state)] ?? 'idle',
     inUse: asBool(s.inUse),
+    addedAt: asNumber(s.addedAt),
+    stateAt: asNumber(s.stateAt),
   }
 }
 

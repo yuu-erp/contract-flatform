@@ -23,6 +23,8 @@ import {NetCatalog} from "../../src/modules/net/NetCatalog.sol";
 import {INetCatalog} from "../../src/interfaces/INetCatalog.sol";
 import {NetSessions} from "../../src/modules/net/NetSessions.sol";
 import {INetSessions} from "../../src/interfaces/INetSessions.sol";
+import {NetActivity} from "../../src/modules/net/NetActivity.sol";
+import {INetActivity} from "../../src/interfaces/INetActivity.sol";
 import {Ledger} from "../../src/shared/ledger/Ledger.sol";
 import {AgentUserRegistry} from "../../src/tenant/user/AgentUserRegistry.sol";
 import {IAgentUserRegistry} from "../../src/interfaces/IAgentUserRegistry.sol";
@@ -159,4 +161,14 @@ contract NetSessionsLayout {
 
 contract NetSessionsRowsLayout {
     INetSessions.Session internal sessionRow;
+}
+
+contract NetActivityLayout {
+    NetActivity.ActivityStorage internal s;
+}
+
+contract NetActivityRowsLayout {
+    INetActivity.App internal appRow;
+    INetActivity.Presence internal presenceRow;
+    INetActivity.Run internal runRow;
 }

@@ -55,6 +55,7 @@ abi:
 	forge inspect Resource abi --json > abi/Resource.json
 	forge inspect NetCatalog abi --json > abi/NetCatalog.json
 	forge inspect NetSessions abi --json > abi/NetSessions.json
+	forge inspect NetActivity abi --json > abi/NetActivity.json
 
 # Chỉ người dùng chạy. Cần PRIVATE_KEY và RPC_URL trong .env (foundry nạp .env; rpc "platform" = ${RPC_URL}).
 # FOUNDry doc: bien trong .env duoc nap; neu FULLDB khong ap dung, chay: FULLDB=0x... make deploy

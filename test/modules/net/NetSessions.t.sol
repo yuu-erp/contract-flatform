@@ -8,6 +8,7 @@ import {IPermission} from "../../../src/interfaces/IPermission.sol";
 import {IResource} from "../../../src/interfaces/IResource.sol";
 import {ILedger} from "../../../src/interfaces/ILedger.sol";
 import {IHookEvents} from "../../../src/interfaces/ILoyaltyHook.sol";
+import {IHistoryIndex} from "../../../src/interfaces/IHistoryIndex.sol";
 
 contract RevertingHook {
     fallback() external {
@@ -159,6 +160,28 @@ contract NetSessionsTest is NetFixture {
         assertEq(s.chargedUntil, start + 6 minutes);
         assertEq(s.charged, 1000, "6 phut = 1.000: phan xu le 0,33 cua lan truoc duoc cong");
         assertEq(_netGross(), s.charged, "doanh thu NET o Ledger = tong da tru");
+        assertEq(s.chargedMinutes, 6);
+    }
+
+    /// @dev ADR 0037: bản ghi `net_sessions` có số giây đã tính tiền; phần bỏ qua do MAX_CHUNK không tính vào.
+    function test_closedRecord_chargedSeconds_excludesSkippedChunk() public {
+        _fund(teo, b1, 100_000);
+        _play(pc1, dev1);
+        vm.warp(block.timestamp + 25 minutes); // chỉ tính 10 phút, 15 phút bỏ qua
+        vm.prank(pc1);
+        net.heartbeat(dev1);
+        vm.warp(block.timestamp + 2 minutes + 10);
+        vm.prank(pc1);
+        net.stop(dev1);
+        IHistoryIndex.Query memory q;
+        q.filters = new IHistoryIndex.Term[](1);
+        q.filters[0] = IHistoryIndex.Term("D", vm.toString(uint256(dev1)));
+        q.sortSlot = -1;
+        q.limit = 10;
+        IHistoryIndex.Page memory p = historyIndex.search(a, "net_sessions", q);
+        INetSessions.SessionRecord memory r = abi.decode(p.data[0], (INetSessions.SessionRecord));
+        assertEq(r.chargedSeconds, 12 minutes);
+        assertEq(r.endedAt - r.startedAt, 27 minutes + 10);
     }
 
     function test_heartbeat_maxChunk10Minutes() public {

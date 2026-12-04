@@ -8,11 +8,13 @@ import {ModuleCatalog} from "./ModuleCatalog.sol";
 import {Registry} from "../src/kernel/registry/Registry.sol";
 import {NetCatalog} from "../src/modules/net/NetCatalog.sol";
 import {NetSessions} from "../src/modules/net/NetSessions.sol";
+import {NetActivity} from "../src/modules/net/NetActivity.sol";
 
 /// @notice Cắm module NET (T3, docs/modules/net.md) vào hệ đã deploy theo quy trình F4 (`DeployModule`):
-///         deploy proxy `NetCatalog` + `NetSessions` → cập nhật danh mục quyền NET ở Registry → khai hai contract
-///         → giấy phép Ledger cho `NetSessions` (WalletSpend | SaleRefund, trần 500.000 xu) → writer `net_sessions`
-///         → `NetCatalog.setSessions`. Ghi `netCatalog*` / `netSessions*` vào `deployments/platform-<chainid>.json`.
+///         deploy proxy `NetCatalog` + `NetSessions` + `NetActivity` → cập nhật danh mục quyền NET ở Registry → khai ba
+///         contract → giấy phép Ledger cho `NetSessions` (WalletSpend | SaleRefund, trần 500.000 xu) → writer
+///         `net_sessions` (NetSessions), `net_app_runs` + `net_uptime` (NetActivity, ADR 0037) → `NetCatalog.setSessions`.
+///         Ghi `netCatalog*` / `netSessions*` / `netActivity*` vào `deployments/platform-<chainid>.json`.
 ///         Env: `PRIVATE_KEY` (PLATFORM_OWNER). Người dùng tự chạy `make deploy-net`; `make deploy-local` gọi cho anvil.
 contract DeployNet is DeployModule {
     uint8 internal constant NET_ID = 1;
@@ -34,6 +36,8 @@ contract DeployNet is DeployModule {
         address catalogImpl;
         address sessionsProxy;
         address sessionsImpl;
+        address activityProxy;
+        address activityImpl;
     }
 
     function deploy(address owner, Platform memory p, Deps memory d) public returns (Deployed memory out) {
@@ -67,6 +71,28 @@ contract DeployNet is DeployModule {
             )
         );
 
+        out.activityImpl = address(new NetActivity());
+        out.activityProxy = address(
+            new ERC1967Proxy(
+                out.activityImpl,
+                abi.encodeCall(
+                    NetActivity.initialize,
+                    (
+                        d.access,
+                        NetActivity.Deps({
+                            branches: d.branches,
+                            permission: d.permission,
+                            delegate: d.delegate,
+                            resource: d.resource,
+                            catalog: out.catalogProxy,
+                            sessions: out.sessionsProxy,
+                            history: p.history
+                        })
+                    )
+                )
+            )
+        );
+
         Registry r = Registry(p.registry);
         _plug(owner, p, _spec(out, r.FLAG_SALES() | r.FLAG_TAX_INCLUSIVE_ONLY()));
         if (!_broadcasting) vm.prank(owner);
@@ -79,15 +105,20 @@ contract DeployNet is DeployModule {
         s.flags = flags; // bán hàng, giá bắt buộc gồm thuế (giống ModuleCatalog)
         s.permValid = ModuleCatalog.NET_PERMS;
         s.permManagerOnly = ModuleCatalog.NET_MANAGER_ONLY;
-        s.contracts = new address[](2);
+        s.contracts = new address[](3);
         s.contracts[0] = out.catalogProxy;
         s.contracts[1] = out.sessionsProxy;
+        s.contracts[2] = out.activityProxy;
         s.posters = new Poster[](1);
         s.posters[0] = Poster(out.sessionsProxy, NET_POSTER_KINDS, NET_MAX_AMOUNT);
-        s.writers = new Writer[](1);
+        s.writers = new Writer[](2);
         s.writers[0].contractAddr = out.sessionsProxy;
         s.writers[0].kinds = new string[](1);
         s.writers[0].kinds[0] = "net_sessions";
+        s.writers[1].contractAddr = out.activityProxy;
+        s.writers[1].kinds = new string[](2);
+        s.writers[1].kinds[0] = "net_app_runs";
+        s.writers[1].kinds[1] = "net_uptime";
     }
 
     function run() external {
@@ -115,8 +146,11 @@ contract DeployNet is DeployModule {
         vm.writeJson(vm.toString(out.catalogImpl), path, ".netCatalogImpl");
         vm.writeJson(vm.toString(out.sessionsProxy), path, ".netSessionsProxy");
         vm.writeJson(vm.toString(out.sessionsImpl), path, ".netSessionsImpl");
+        vm.writeJson(vm.toString(out.activityProxy), path, ".netActivityProxy");
+        vm.writeJson(vm.toString(out.activityImpl), path, ".netActivityImpl");
         console2.log("netCatalogProxy", out.catalogProxy);
         console2.log("netSessionsProxy", out.sessionsProxy);
+        console2.log("netActivityProxy", out.activityProxy);
         console2.log("wrote", path);
     }
 }

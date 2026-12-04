@@ -9,7 +9,8 @@ interface INetCatalog {
         None,
         Idle,
         Reserved,
-        Maintenance
+        Maintenance,
+        Retired // ngừng dùng (ADR 0037); kích hoạt lại về Idle
     }
 
     struct Zone {
@@ -31,6 +32,8 @@ interface INetCatalog {
         StationState state;
         bool inUse; // có phiên chơi (chỉ NetSessions đổi)
         string label;
+        uint64 addedAt; // thời điểm thêm máy (ADR 0037; máy thêm trước bản này = 0)
+        uint64 stateAt; // lần đổi `state` gần nhất (0 = chưa đổi từ khi thêm)
     }
 
     error ZeroAddress();
@@ -80,7 +83,8 @@ interface INetCatalog {
     function setZoneActive(uint64 zoneId, bool active) external;
     function addStation(uint64 deviceId, uint64 zoneId, string calldata label) external;
     function moveStation(uint64 deviceId, uint64 zoneId) external;
-    /// @notice Idle ⇄ Maintenance (quyền NET 4), Idle ⇄ Reserved (quyền NET 3). Không đổi khi máy đang có phiên.
+    /// @notice Idle ⇄ Maintenance (quyền NET 4), Idle ⇄ Reserved (quyền NET 3), Idle/Maintenance → Retired và
+    ///         Retired → Idle (quyền NET 5; kích hoạt lại cần thiết bị Active ở Resource). Không đổi khi máy đang có phiên.
     function setStationState(uint64 deviceId, StationState state) external;
     /// @notice Chỉ NetSessions.
     function setInUse(uint64 deviceId, bool inUse) external;

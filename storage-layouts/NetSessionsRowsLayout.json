@@ -64,5 +64,11 @@
   3,
   16,
   "uint8"
+ ],
+ [
+  "sessionRow.chargedMinutes",
+  3,
+  17,
+  "uint32"
  ]
 ]

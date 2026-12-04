@@ -5,6 +5,7 @@ import {StaffFixture} from "../../shared/duty/StaffFixture.sol";
 import {NetCatalog} from "../../../src/modules/net/NetCatalog.sol";
 import {INetCatalog} from "../../../src/interfaces/INetCatalog.sol";
 import {NetSessions} from "../../../src/modules/net/NetSessions.sol";
+import {NetActivity} from "../../../src/modules/net/NetActivity.sol";
 import {IAgentUserRegistry} from "../../../src/interfaces/IAgentUserRegistry.sol";
 import {ILedger} from "../../../src/interfaces/ILedger.sol";
 
@@ -13,6 +14,7 @@ import {ILedger} from "../../../src/interfaces/ILedger.sol";
 abstract contract NetFixture is StaffFixture {
     NetCatalog internal catalog;
     NetSessions internal net;
+    NetActivity internal activity;
     uint256 internal teoKey = 0xA11CE;
     address internal teo;
     uint256 internal topupN;
@@ -100,10 +102,34 @@ abstract contract NetFixture is StaffFixture {
                 )
             )
         );
+        activity = NetActivity(
+            deployProxy(
+                address(new NetActivity()),
+                abi.encodeCall(
+                    NetActivity.initialize,
+                    (
+                        address(access),
+                        NetActivity.Deps({
+                            branches: address(branches),
+                            permission: address(permission),
+                            delegate: address(delegate),
+                            resource: address(resource),
+                            catalog: address(catalog),
+                            sessions: address(net),
+                            history: address(historyIndex)
+                        })
+                    )
+                )
+            )
+        );
         // Cắm NET theo đúng quy trình F4 (docs/07 mục 5.4c).
         vm.startPrank(platformOwner);
         modules.setModuleContract(address(catalog), NET_ID, true);
         modules.setModuleContract(address(net), NET_ID, true);
+        modules.setModuleContract(address(activity), NET_ID, true);
+        historyIndex.setWriter(address(activity), true);
+        historyIndex.setWriterKind(address(activity), "net_app_runs", true);
+        historyIndex.setWriterKind(address(activity), "net_uptime", true);
         ledger.setPoster(address(net), NET_ID, NET_POSTER_KINDS, 500_000);
         historyIndex.setWriter(address(net), true);
         historyIndex.setWriterKind(address(net), "net_sessions", true);
