@@ -1,16 +1,11 @@
-import { encodePacked, keccak256, toHex, type Hex } from 'viem'
-import { mapLicense } from '../api/mappers'
+import { toHex, type Hex } from 'viem'
 import { normalizeHexAddress, toAddress } from '../address'
-import type { LedgerContract } from '../contracts/ledger.contract'
-import { asBigInt } from '../normalize'
 import { PAYMENT_CASH, PAYMENT_TRANSFER } from '../sales-settings'
 import { PERM } from '../team/perm-catalog'
 import type { BranchTeam } from '../team/team'
 
 /** `ILedger.EntryKind.Topup` */
 export const LEDGER_KIND_TOPUP = 1
-
-const TOPUP_KIND_MASK = 1 << LEDGER_KIND_TOPUP
 
 export type TopupMethodUi = 'cash' | 'transfer'
 
@@ -36,60 +31,41 @@ function ledgerMethod(method: TopupMethodUi): number {
   return method === 'cash' ? PAYMENT_CASH : PAYMENT_TRANSFER
 }
 
-function newRefId(branchId: number, actor: string): Hex {
-  const nonce = crypto.getRandomValues(new Uint8Array(16))
-  return keccak256(
-    encodePacked(
-      ['string', 'uint64', 'address', 'bytes32'],
-      ['meta-topup', BigInt(branchId), toAddress(actor) as Hex, toHex(nonce, { size: 16 })],
-    ),
-  )
+/** Khoá idempotent của một lượt nạp: gửi lại cùng giá trị thì PaymentAccounts / Ledger từ chối (`RefIdUsed`). */
+export function newClientRef(random: (n: number) => Uint8Array = (n) => crypto.getRandomValues(new Uint8Array(n))): Hex {
+  return toHex(random(32))
 }
 
+/** Lớp gọi `PaymentAccounts` (sinh từ ABI) — tách type để test. */
+export type PaymentAccountsWriter = {
+  topup(branchId: unknown, customer: unknown, method: unknown, amount: unknown, clientRef: unknown): Promise<unknown>
+}
+
+/**
+ * Nạp ví tại quầy qua `PaymentAccounts.topup` (poster thanh toán có giấy phép Ledger, ADR 0031).
+ * Ví staff **không** gọi thẳng Ledger. Contract tự kiểm quyền / ca / khách, tự sinh `refId`. Client chỉ kiểm trước để
+ * báo lỗi dễ hiểu.
+ */
 export function createChainWalletDesk(opts: {
   actor: string
-  ledger: LedgerContract
+  payments: PaymentAccountsWriter
   team: BranchTeam
+  clientRef?: () => Hex
 }): WalletDesk {
   const actor = normalizeHexAddress(opts.actor)
+  const clientRef = opts.clientRef ?? (() => newClientRef())
 
   return {
     simulated: false,
     async topup(input) {
       const { branchId, customer, amount, method, needsDuty } = input
       if (amount <= 0n) throw new Error('Số tiền phải lớn hơn 0.')
-      const bit = topupMethodBit(method)
-      if (!(await opts.team.can(branchId, actor, 0, bit))) {
+      if (needsDuty && !(await opts.team.duty(branchId, actor))) throw new Error('Bạn đang ngoài ca. Vào ca trước khi nạp tiền.')
+      if (!(await opts.team.can(branchId, actor, 0, topupMethodBit(method)))) {
         const label = method === 'cash' ? 'nhận tiền mặt nạp ví' : 'xác nhận chuyển khoản'
         throw new Error(`Không có quyền ${label}: vào ca với vị trí có quyền này.`)
       }
-      let shiftId = 0
-      if (needsDuty) {
-        const session = await opts.team.duty(branchId, actor)
-        if (!session) throw new Error('Bạn đang ngoài ca. Vào ca trước khi nạp tiền.')
-        shiftId = session.shiftId
-      }
-      const lic = mapLicense(await opts.ledger.licenseOf(actor))
-      if (lic.moduleId !== 0 || (lic.kindsMask & TOPUP_KIND_MASK) === 0) {
-        throw new Error(
-          'Ví chưa có giấy phép Ledger topup (PLATFORM_OWNER: Ledger.setPoster ví staff, moduleId 0, kinds Topup).',
-        )
-      }
-      if (amount > lic.maxAmount) {
-        throw new Error(`Vượt trần mỗi bút toán (${lic.maxAmount.toString()} xu).`)
-      }
-      const refId = newRefId(branchId, actor)
-      await opts.ledger.topup(
-        {
-          refId,
-          branchId: String(branchId),
-          actor,
-          shiftId: String(shiftId),
-        },
-        toAddress(customer),
-        String(ledgerMethod(method)),
-        amount.toString(),
-      )
+      await opts.payments.topup(String(branchId), toAddress(customer), String(ledgerMethod(method)), amount.toString(), clientRef())
     },
   }
 }
@@ -107,10 +83,4 @@ export function createMockWalletDesk(can?: (branchId: number, bit: number) => Pr
       }
     },
   }
-}
-
-/** Tiện cho test: parse maxAmount từ license. */
-export async function readTopupCap(ledger: LedgerContract, poster: string): Promise<bigint> {
-  const lic = mapLicense(await ledger.licenseOf(poster))
-  return lic.kindsMask & TOPUP_KIND_MASK ? asBigInt(lic.maxAmount) : 0n
 }

@@ -6,6 +6,8 @@ import {DeployPlatform} from "../../script/DeployPlatform.s.sol";
 import {SetPlatformAdmin} from "../../script/SetPlatformAdmin.s.sol";
 import {DeployAgentAccess} from "../../script/DeployAgentAccess.s.sol";
 import {DeployAgentUsers} from "../../script/DeployAgentUsers.s.sol";
+import {DeployPayment} from "../../script/DeployPayment.s.sol";
+import {PaymentAccounts} from "../../src/shared/payment/PaymentAccounts.sol";
 import {AgentUserRegistry} from "../../src/tenant/user/AgentUserRegistry.sol";
 import {CustomerDesk} from "../../src/shared/desk/CustomerDesk.sol";
 import {IAgentUserRegistry} from "../../src/interfaces/IAgentUserRegistry.sol";
@@ -233,5 +235,59 @@ contract DeployPlatformTest is BaseTest {
         DeployAgentUsers.Inputs memory i = _usersInputs(d, stranger);
         vm.expectRevert();
         s.deploy(i);
+    }
+
+    /// @dev PaymentAccounts trên hệ đã có: có giấy phép Topup, chủ agent nạp được cho khách; người lạ không cấp được.
+    function test_deployPayment_licensedAndOwnerCanTopup() public {
+        DeployPlatform.Deployed memory d = new DeployPlatform().deploy(platformOwner, platformAdmin, address(0));
+        DeployAgentUsers.Deployed memory u = new DeployAgentUsers().deploy(_usersInputs(d, platformOwner));
+        DeployPayment.Inputs memory pi = DeployPayment.Inputs({
+            owner: platformOwner,
+            access: d.accessProxy,
+            branches: d.branchesProxy,
+            permission: d.permissionProxy,
+            duty: d.dutyProxy,
+            delegate: u.delegateProxy,
+            users: u.usersProxy,
+            ledger: d.ledgerProxy,
+            topupCap: 1_000_000
+        });
+        (address pay,) = new DeployPayment().deploy(pi);
+        assertEq(Ledger(d.ledgerProxy).licenseOf(pay).kindsMask, 0x02);
+
+        vm.startPrank(platformAdmin);
+        uint64 agentId = AgentRegistry(d.agentsProxy)
+            .createAgent(
+                agentOwner,
+                1,
+                IAgentRegistry.AgentProfile({storeName: "Cyber Q1", storeAddress: "", note: "", storePhone: ""})
+            );
+        uint64 b = BranchRegistry(d.branchesProxy)
+            .createBranch(
+                agentId,
+                IBranchRegistry.BranchInit({
+                domain: "q1.vn",
+                services: 1,
+                tzOffsetMinutes: 420,
+                profile: IBranchRegistry.BranchProfile("Q1", "", "", "", "")
+            })
+            );
+        vm.stopPrank();
+        vm.startPrank(agentOwner);
+        CustomerDesk(u.deskProxy)
+            .registerCustomer(
+                b,
+                customer,
+                "teo",
+                IAgentUserRegistry.UserProfile({displayName: "Teo", fullName: "", phone: "", birthday: "", note: ""})
+            );
+        PaymentAccounts(pay).topup(b, customer, 1, 30_000, keccak256("r1"));
+        vm.stopPrank();
+        assertEq(Ledger(d.ledgerProxy).balanceOf(agentId, customer), 30_000);
+
+        pi.owner = stranger;
+        DeployPayment s = new DeployPayment();
+        vm.expectRevert();
+        s.deploy(pi);
     }
 }

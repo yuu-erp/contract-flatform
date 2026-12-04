@@ -1,0 +1,44 @@
+[
+ [
+  "s",
+  0,
+  0,
+  "struct PaymentAccounts.PaymentStorage"
+ ],
+ [
+  "s.branches",
+  0,
+  0,
+  "contract IBranchRegistry"
+ ],
+ [
+  "s.permission",
+  1,
+  0,
+  "contract IPermission"
+ ],
+ [
+  "s.duty",
+  2,
+  0,
+  "contract IDuty"
+ ],
+ [
+  "s.delegate",
+  3,
+  0,
+  "contract IDelegateRegistry"
+ ],
+ [
+  "s.users",
+  4,
+  0,
+  "contract IAgentUserRegistry"
+ ],
+ [
+  "s.ledger",
+  5,
+  0,
+  "contract ILedger"
+ ]
+]

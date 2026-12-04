@@ -23,6 +23,7 @@ const CONFIG = [
   { file: 'Duty.json', exportName: 'duty', className: 'DutyContract' },
   { file: 'Permission.json', exportName: 'permission', className: 'PermissionContract' },
   { file: 'CustomerDesk.json', exportName: 'customerDesk', className: 'CustomerDeskContract' },
+  { file: 'PaymentAccounts.json', exportName: 'paymentAccounts', className: 'PaymentAccountsContract' },
   { file: 'AgentUserRegistry.json', exportName: 'agentUserRegistry', className: 'AgentUserRegistryContract' },
   { file: 'DelegateRegistry.json', exportName: 'delegateRegistry', className: 'DelegateRegistryContract' },
 ]
@@ -113,6 +114,7 @@ ${methods}
     duty: 'duty.contract.ts',
     permission: 'permission.contract.ts',
     customerDesk: 'customer-desk.contract.ts',
+    paymentAccounts: 'payment-accounts.contract.ts',
     agentUserRegistry: 'agent-user-registry.contract.ts',
     delegateRegistry: 'delegate-registry.contract.ts',
   }[cfg.exportName]

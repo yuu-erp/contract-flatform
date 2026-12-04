@@ -5,6 +5,7 @@ import { AgentUserRegistryContract } from '../contracts/agent-user-registry.cont
 import { CustomerDeskContract } from '../contracts/customer-desk.contract'
 import { DutyContract } from '../contracts/duty.contract'
 import { LedgerContract } from '../contracts/ledger.contract'
+import { PaymentAccountsContract } from '../contracts/payment-accounts.contract'
 import { asBigInt, unwrapNamed } from '../normalize'
 import { PermissionContract } from '../contracts/permission.contract'
 import { createChainMemberDesk, type MemberDesk } from '../members/members'
@@ -37,8 +38,7 @@ export function useMemberDesk(deployments: Record<string, unknown>, agentId: num
   }, [addresses, from, agentId])
 }
 
-/** Đọc số dư Ledger của hội viên (xu) cho ví đang chọn; `null` khi thiếu `ledgerProxy` hoặc chưa có ví. */
-/** Nạp ví Ledger tại quầy; `null` khi thiếu `ledgerProxy` hoặc chưa có ví / team. */
+/** Nạp ví tại quầy qua PaymentAccounts; `null` khi thiếu `paymentProxy` hoặc chưa có ví / team. */
 export function useWalletDesk(
   deployments: Record<string, unknown>,
   team: BranchTeam | null,
@@ -46,17 +46,14 @@ export function useWalletDesk(
 ): WalletDesk | null {
   const { data: wallet } = useActiveWallet()
   const from = wallet?.address ? toAddress(wallet.address) : ''
-  const ledger = typeof deployments.ledgerProxy === 'string' ? deployments.ledgerProxy.trim() : ''
+  const payment = typeof deployments.paymentProxy === 'string' ? deployments.paymentProxy.trim() : ''
   return useMemo(() => {
-    if (!from || !ledger || !team || !actor) return null
-    return createChainWalletDesk({
-      actor,
-      ledger: new LedgerContract(from, toAddress(ledger)),
-      team,
-    })
-  }, [from, ledger, team, actor])
+    if (!from || !payment || !team || !actor) return null
+    return createChainWalletDesk({ actor, payments: new PaymentAccountsContract(from, toAddress(payment)), team })
+  }, [from, payment, team, actor])
 }
 
+/** Đọc số dư Ledger của hội viên (xu) cho ví đang chọn; `null` khi thiếu `ledgerProxy` hoặc chưa có ví. */
 export function useMemberBalance(deployments: Record<string, unknown>): ((agentId: number, account: string) => Promise<bigint>) | null {
   const { data: wallet } = useActiveWallet()
   const from = wallet?.address ? toAddress(wallet.address) : ''

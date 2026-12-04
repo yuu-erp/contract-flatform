@@ -13,6 +13,7 @@ import netActivityAbiJson from '../../../../abi/NetActivity.json'
 import dutyAbiJson from '../../../../abi/Duty.json'
 import permissionAbiJson from '../../../../abi/Permission.json'
 import customerDeskAbiJson from '../../../../abi/CustomerDesk.json'
+import paymentAccountsAbiJson from '../../../../abi/PaymentAccounts.json'
 import agentUserRegistryAbiJson from '../../../../abi/AgentUserRegistry.json'
 import delegateRegistryAbiJson from '../../../../abi/DelegateRegistry.json'
 
@@ -54,6 +55,7 @@ export const netActivityAbi = netActivityAbiJson as AbiEntry[]
 export const dutyAbi = dutyAbiJson as AbiEntry[]
 export const permissionAbi = permissionAbiJson as AbiEntry[]
 export const customerDeskAbi = customerDeskAbiJson as AbiEntry[]
+export const paymentAccountsAbi = paymentAccountsAbiJson as AbiEntry[]
 export const agentUserRegistryAbi = agentUserRegistryAbiJson as AbiEntry[]
 export const delegateRegistryAbi = delegateRegistryAbiJson as AbiEntry[]
 
@@ -71,6 +73,7 @@ export const netActivityABI = functionMap(netActivityAbi)
 export const dutyABI = functionMap(dutyAbi)
 export const permissionABI = functionMap(permissionAbi)
 export const customerDeskABI = functionMap(customerDeskAbi)
+export const paymentAccountsABI = functionMap(paymentAccountsAbi)
 export const agentUserRegistryABI = functionMap(agentUserRegistryAbi)
 export const delegateRegistryABI = functionMap(delegateRegistryAbi)
 

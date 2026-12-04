@@ -5,6 +5,7 @@ import {
   HistoryIndexContract,
   LEDGER_KIND_TOPUP,
   missingMemberKeys,
+  missingPaymentKeys,
   missingTeamKeys,
   PERM,
   searchFullDB,
@@ -44,12 +45,13 @@ export function ChainStaffTopup() {
   const desk = useMemberDesk(cyberDeployments, gate?.agentId ?? null)
   const walletDesk = useWalletDesk(cyberDeployments, team, gate?.account ?? null)
   const balanceOf = useMemberBalance(cyberDeployments)
-  const missing = [...missingTeamKeys(cyberDeployments), ...missingMemberKeys(cyberDeployments)]
+  const missing = [...missingTeamKeys(cyberDeployments), ...missingMemberKeys(cyberDeployments), ...missingPaymentKeys(cyberDeployments)]
   if (missing.length) {
     return (
       <ContentPanel>
         <Notice tone="danger">
-          Deployments chưa có <code>{missing.join(', ')}</code>.
+          Deployments chưa có <code>{missing.join(', ')}</code>. Nạp tiền đi qua PaymentAccounts: chủ nền tảng chạy <code>make deploy-payment</code> (deploy + cấp
+          giấy phép Ledger Topup), rồi <code>make sync-frontend</code>.
         </Notice>
       </ContentPanel>
     )

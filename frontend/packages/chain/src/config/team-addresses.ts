@@ -34,3 +34,8 @@ export function parseMemberDeployments(data: Record<string, unknown>): MemberAdd
     desk: toAddress(str(data.deskProxy)),
   }
 }
+
+/** PaymentAccounts (T2, poster nạp xu) — `make deploy-payment`. */
+export function missingPaymentKeys(data: Record<string, unknown>): string[] {
+  return str(data.paymentProxy) ? [] : ['paymentProxy']
+}

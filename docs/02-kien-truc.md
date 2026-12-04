@@ -57,7 +57,7 @@ Mỗi contract trả lời **đúng một câu hỏi** (luật L4). Tính năng 
 | T1 | `DelegateRegistry` | Ví phiên / ví máy này đang thay mặt tài khoản nào, tới khi nào? (+ OTP, QR) | ✅ (`docs/modules/tenant-delegate.md`) | `src/tenant/delegate/` |
 | T2 | `Ledger` | Số dư của khách bao nhiêu, bút toán nào đã ghi? | ✅ | `src/shared/ledger/` |
 | T2 | `SalesSettings` | Chi nhánh thu thuế bao nhiêu, nhận phương thức thanh toán nào? | ✅ | `src/shared/payment/` |
-| T2 | `PaymentAccounts` | Tiền thật về tài khoản nào; ca thu ngân và két đang mở/đóng, chênh lệch bao nhiêu? (`docs/08` mục 5) | Chưa | `src/shared/payment/` |
+| T2 | `PaymentAccounts` | Tiền thật về tài khoản nào; ca thu ngân và két đang mở/đóng, chênh lệch bao nhiêu? (`docs/08` mục 5) | Một phần: nạp xu (`docs/modules/shared-payment.md`); ca két chưa | `src/shared/payment/` |
 | T2 | `Permission` | Ví này có quyền P của module M ở chi nhánh B **lúc này** không? (vị trí, `can()`) | ✅ (`docs/modules/shared-permission-duty.md`) | `src/shared/permission/` |
 | T2 | `Duty` | Ai đang trực ca nào, vị trí nào, đến khi nào? (ca, phân công, phiên trực, tăng ca) | ✅ (`docs/modules/shared-permission-duty.md`) | `src/shared/duty/` |
 | T2 | `CustomerDesk` | Nhân viên này có được thao tác trên tài khoản khách không? (ADR 0035) | ✅ (`docs/modules/tenant-delegate.md`) | `src/shared/desk/` |

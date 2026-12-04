@@ -17,6 +17,7 @@ import {IDuty} from "../../src/interfaces/IDuty.sol";
 import {DelegateRegistry} from "../../src/tenant/delegate/DelegateRegistry.sol";
 import {IDelegateRegistry} from "../../src/interfaces/IDelegateRegistry.sol";
 import {CustomerDesk} from "../../src/shared/desk/CustomerDesk.sol";
+import {PaymentAccounts} from "../../src/shared/payment/PaymentAccounts.sol";
 import {Resource} from "../../src/shared/resource/Resource.sol";
 import {IResource} from "../../src/interfaces/IResource.sol";
 import {NetCatalog} from "../../src/modules/net/NetCatalog.sol";
@@ -172,4 +173,8 @@ contract NetActivityRowsLayout {
     INetActivity.App internal appRow;
     INetActivity.Presence internal presenceRow;
     INetActivity.Run internal runRow;
+}
+
+contract PaymentAccountsLayout {
+    PaymentAccounts.PaymentStorage internal s;
 }

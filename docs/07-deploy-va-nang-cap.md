@@ -229,6 +229,7 @@ make upgrade CONTRACT=Ledger           # giấy phép poster (module + trần), 
 make deploy-registry                   # deploy Registry, khai báo 0 platform / 1 net / 2 iqr / 3 loyalty, gắn vào AgentRegistry + BranchRegistry
 make deploy-staff                      # (tuần 4) deploy Permission + Duty, nối Permission → Duty
 make deploy-users                      # (tuần 4) AgentUserRegistry + DelegateRegistry + CustomerDesk, nối operator + setDelegate
+make deploy-payment                    # PaymentAccounts + Ledger.setPoster(Topup) — sau deploy-users (docs/modules/shared-payment.md)
 make deploy-resource                   # (T18 N0d) Resource — sổ định danh thiết bị (ADR 0036)
 ```
 

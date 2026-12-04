@@ -1,6 +1,6 @@
 # Lệnh chuẩn của meta-platform. CI chạy `make ci`.
 # `deploy`, `deploy-agent-access` và `set-admin` chỉ người dùng chạy (đọc .env, có --broadcast). Agent không chạy các target đó.
-.PHONY: deploy-net deploy-resource deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
+.PHONY: deploy-payment deploy-net deploy-resource deploy-staff deploy-registry build test fmt sizes layout deps snapshot snapshot-update ci legacy-inventory abi deploy deploy-agent-access deploy-local set-admin mock-agents seed-mock-agents deploy-mock-fulldb upgrade upgrade-dry upgrade-local
 
 build:
 	forge build
@@ -57,6 +57,7 @@ abi:
 	forge inspect Duty abi --json > abi/Duty.json
 	forge inspect DelegateRegistry abi --json > abi/DelegateRegistry.json
 	forge inspect CustomerDesk abi --json > abi/CustomerDesk.json
+	forge inspect PaymentAccounts abi --json > abi/PaymentAccounts.json
 	forge inspect Resource abi --json > abi/Resource.json
 	forge inspect NetCatalog abi --json > abi/NetCatalog.json
 	forge inspect NetSessions abi --json > abi/NetSessions.json
@@ -76,6 +77,11 @@ deploy-agent-access:
 # đọc/ghi deployments/platform-<chainid>.json. Cần PRIVATE_KEY (owner) trong .env.
 deploy-users:
 	forge script script/DeployAgentUsers.s.sol --rpc-url platform --broadcast
+
+# Chỉ người dùng chạy. Thêm PaymentAccounts + cấp giấy phép Ledger Topup (ADR 0031); chạy SAU deploy-users.
+# PAYMENT_TOPUP_CAP=<xu> (tuỳ chọn, mặc định 50.000.000).
+deploy-payment:
+	forge script script/DeployPayment.s.sol --rpc-url platform --broadcast
 
 # Chỉ người dùng chạy. Thêm Resource (ADR 0036); chạy SAU deploy-users.
 deploy-resource:
@@ -109,7 +115,7 @@ deploy-mock-fulldb:
 # deployments/platform-<chainid>.json. Cần PRIVATE_KEY (owner). Ví dụ: make upgrade CONTRACT=AgentRegistry
 # Target tự chạy kiểm storage layout trước. Hướng dẫn: docs/07-deploy-va-nang-cap.md.
 upgrade:
-	@test -n "$(CONTRACT)" || (echo "Thiếu CONTRACT=PlatformAccess|Registry|HistoryIndex|AgentRegistry|BranchRegistry|AgentAccess|SalesSettings|Ledger|AgentUserRegistry|Permission|Duty|DelegateRegistry|CustomerDesk|Resource" && exit 1)
+	@test -n "$(CONTRACT)" || (echo "Thiếu CONTRACT=PlatformAccess|Registry|HistoryIndex|AgentRegistry|BranchRegistry|AgentAccess|SalesSettings|Ledger|AgentUserRegistry|Permission|Duty|DelegateRegistry|CustomerDesk|PaymentAccounts|Resource" && exit 1)
 	python3 scripts/storage_layout.py check
 	CONTRACT=$(CONTRACT) forge script script/UpgradeProxy.s.sol --rpc-url platform --broadcast
 

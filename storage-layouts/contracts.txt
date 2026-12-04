@@ -13,6 +13,7 @@ impl    src/shared/permission/Permission.sol:Permission
 impl    src/shared/duty/Duty.sol:Duty
 impl    src/tenant/delegate/DelegateRegistry.sol:DelegateRegistry
 impl    src/shared/desk/CustomerDesk.sol:CustomerDesk
+impl    src/shared/payment/PaymentAccounts.sol:PaymentAccounts
 impl    src/modules/net/NetCatalog.sol:NetCatalog
 impl    src/modules/net/NetSessions.sol:NetSessions
 impl    src/shared/resource/Resource.sol:Resource
@@ -48,3 +49,4 @@ harness test/layout/PlatformLayouts.sol:NetSessionsLayout
 harness test/layout/PlatformLayouts.sol:NetSessionsRowsLayout
 harness test/layout/PlatformLayouts.sol:NetActivityLayout
 harness test/layout/PlatformLayouts.sol:NetActivityRowsLayout
+harness test/layout/PlatformLayouts.sol:PaymentAccountsLayout

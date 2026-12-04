@@ -18,6 +18,7 @@ import {Permission} from "../../src/shared/permission/Permission.sol";
 import {Duty} from "../../src/shared/duty/Duty.sol";
 import {DelegateRegistry} from "../../src/tenant/delegate/DelegateRegistry.sol";
 import {CustomerDesk} from "../../src/shared/desk/CustomerDesk.sol";
+import {PaymentAccounts} from "../../src/shared/payment/PaymentAccounts.sol";
 import {Resource} from "../../src/shared/resource/Resource.sol";
 import {IBranchRegistry} from "../../src/interfaces/IBranchRegistry.sol";
 import {IAgentRegistry} from "../../src/interfaces/IAgentRegistry.sol";
@@ -42,6 +43,7 @@ abstract contract PlatformFixture is BaseTest {
     Duty internal duty;
     DelegateRegistry internal delegate;
     CustomerDesk internal desk;
+    PaymentAccounts internal payments;
     Resource internal resource;
 
     uint16 internal constant NET = 1;
@@ -145,6 +147,24 @@ abstract contract PlatformFixture is BaseTest {
             )
         );
 
+        payments = PaymentAccounts(
+            deployProxy(
+                address(new PaymentAccounts()),
+                abi.encodeCall(
+                    PaymentAccounts.initialize,
+                    (
+                        address(access),
+                        address(branches),
+                        address(permission),
+                        address(duty),
+                        address(delegate),
+                        address(users),
+                        address(ledger)
+                    )
+                )
+            )
+        );
+
         vm.startPrank(platformOwner);
         historyIndex.setWriter(address(registry), true);
         historyIndex.setWriter(address(branches), true);
@@ -198,11 +218,15 @@ abstract contract PlatformFixture is BaseTest {
     uint64 internal constant NET_MANAGER_ONLY = 0xE0;
 
     uint8 internal constant TOPUP_KINDS = 0x12; // Topup | TopupRefund
+    uint8 internal constant TOPUP_KIND = 0x02; // Topup
+    /// @dev Trần mỗi lần nạp của PaymentAccounts trong test.
+    uint128 internal constant PAYMENT_CAP = 10_000_000;
     uint8 internal constant SALE_KINDS = 0x6C; // WalletSpend | DirectSale | SaleRefund | Adjust
 
     /// @dev Giấy phép poster (ADR 0031): thanh toán nền tảng nạp/hoàn nạp; NET, IQR bán hàng. Trong prank owner.
     function _licensePosters() internal {
         ledger.setPoster(address(poster.pay()), 0, TOPUP_KINDS, type(uint128).max);
+        ledger.setPoster(address(payments), 0, TOPUP_KIND, PAYMENT_CAP);
         modules.setModuleContract(address(poster.net()), 1, true); // F3: khai ở Registry khớp giấy phép
         modules.setModuleContract(address(poster.iqr()), 2, true);
         ledger.setPoster(address(poster.net()), 1, SALE_KINDS, type(uint128).max);

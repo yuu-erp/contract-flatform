@@ -16,11 +16,12 @@ import {Permission} from "../src/shared/permission/Permission.sol";
 import {Duty} from "../src/shared/duty/Duty.sol";
 import {DelegateRegistry} from "../src/tenant/delegate/DelegateRegistry.sol";
 import {CustomerDesk} from "../src/shared/desk/CustomerDesk.sol";
+import {PaymentAccounts} from "../src/shared/payment/PaymentAccounts.sol";
 import {Resource} from "../src/shared/resource/Resource.sol";
 
 /// @notice Nâng cấp một proxy UUPS của tầng quản trị lên implementation mới (build từ mã hiện tại).
 ///         Env: `PRIVATE_KEY` (PLATFORM_OWNER), `CONTRACT` (PlatformAccess | HistoryIndex | AgentRegistry |
-///         BranchRegistry | AgentAccess | SalesSettings | Ledger | AgentUserRegistry | Registry | Permission | Duty | DelegateRegistry | CustomerDesk | Resource), tuỳ chọn `UPGRADE_CALL` (calldata hex gọi kèm, ví dụ một `reinitializer`),
+///         BranchRegistry | AgentAccess | SalesSettings | Ledger | AgentUserRegistry | Registry | Permission | Duty | DelegateRegistry | CustomerDesk | PaymentAccounts | Resource), tuỳ chọn `UPGRADE_CALL` (calldata hex gọi kèm, ví dụ một `reinitializer`),
 ///         tuỳ chọn `DRY_RUN=true` (mô phỏng, không ghi file deployments; dùng với lệnh không `--broadcast`).
 ///         Địa chỉ proxy đọc từ `deployments/platform-<chainid>.json`; sau khi nâng, ghi đè khoá `<key>Impl`.
 ///         Người dùng tự chạy `make upgrade CONTRACT=...` sau `make layout`. Không hard-code khoá.
@@ -45,6 +46,7 @@ contract UpgradeProxy is Script {
         if (h == keccak256("Duty")) return "duty";
         if (h == keccak256("DelegateRegistry")) return "delegate";
         if (h == keccak256("CustomerDesk")) return "desk";
+        if (h == keccak256("PaymentAccounts")) return "payment";
         if (h == keccak256("Resource")) return "resource";
         revert(string.concat("CONTRACT khong hop le: ", name));
     }
@@ -64,6 +66,7 @@ contract UpgradeProxy is Script {
         if (h == keccak256("Duty")) return address(new Duty());
         if (h == keccak256("DelegateRegistry")) return address(new DelegateRegistry());
         if (h == keccak256("CustomerDesk")) return address(new CustomerDesk());
+        if (h == keccak256("PaymentAccounts")) return address(new PaymentAccounts());
         if (h == keccak256("Resource")) return address(new Resource());
         revert(string.concat("CONTRACT khong hop le: ", name));
     }
