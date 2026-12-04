@@ -3,8 +3,9 @@ import { Copy, Cpu, KeyRound, LogIn, Monitor } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { MachineIdentity } from '../sim/machine'
 import { formatXu } from '../sim/session'
-import { currentPrice, type Action, type StationState } from '../sim/store'
-import { Backdrop, Button, Glass, Input, Notice } from '../ui'
+import type { StationAuth } from '../chain/auth'
+import { currentPrice, type StationState } from '../sim/store'
+import { Backdrop, Button, Glass, Input, Notice, cn } from '../ui'
 
 const REASON = { logout: 'đăng xuất', balance: 'hết tiền', staff: 'quầy đóng phiên' } as const
 
@@ -15,26 +16,37 @@ function clockText(now: number, tzMinutes: number) {
 
 const short = (hex: string) => `${hex.slice(0, 10)}…${hex.slice(-8)}`
 
-/** Màn chờ của máy trạm: danh tính máy (để Manager thêm máy) + đăng nhập khách. */
+export type LoginMethod = 'password' | 'otp'
+
+/** Màn chờ của máy trạm: danh tính máy (để Manager thêm máy) + đăng nhập khách bằng mật khẩu hoặc OTP do quầy cấp. */
 export function LockScreen({
   state,
   machine,
   error,
-  dispatch,
+  auth,
+  busy,
+  onLogin,
 }: {
   state: StationState
   machine: MachineIdentity
   error: string | null
-  dispatch: (a: Action) => void
+  /** `null` = đang nạp cấu hình đăng nhập. */
+  auth: StationAuth | null
+  busy: boolean
+  onLogin: (method: LoginMethod, username: string, secret: string) => void
 }) {
+  const [method, setMethod] = useState<LoginMethod>('password')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [otp, setOtp] = useState('')
+  const [demoOtp, setDemoOtp] = useState<string | null>(null)
   const { config, lastClose } = state
   const price = currentPrice(state)
+  const secret = method === 'password' ? password : otp
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    dispatch({ type: 'login', username, password })
+    if (username && secret && auth && !busy) onLogin(method, username, secret)
   }
 
   return (
@@ -68,43 +80,97 @@ export function LockScreen({
           <h1 className="flex items-center gap-2 text-xl font-extrabold">
             <KeyRound className="size-5" /> Đăng nhập chơi
           </h1>
+          <div className="text-xs text-ink-dim">{auth ? `Tài khoản hội viên · ${auth.source}` : 'Đang nạp cấu hình…'}</div>
           {lastClose ? (
             <Notice tone={lastClose.reason === 'balance' ? 'warn' : 'play'}>
               Phiên của {lastClose.username} đã đóng ({REASON[lastClose.reason]}): {lastClose.minutes} phút, {formatXu(lastClose.charged)}.
             </Notice>
           ) : null}
+          <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1">
+            {(['password', 'otp'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={method === m}
+                onClick={() => setMethod(m)}
+                className={cn('rounded-lg py-2 text-[13px] font-bold', method === m ? 'bg-white/15 text-ink' : 'text-ink-muted hover:bg-white/5')}
+              >
+                {m === 'password' ? 'Mật khẩu' : 'OTP từ quầy'}
+              </button>
+            ))}
+          </div>
           <label className="grid gap-1">
             <span className="text-xs font-bold text-ink-muted">Tên đăng nhập</span>
             <Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus />
           </label>
-          <label className="grid gap-1">
-            <span className="text-xs font-bold text-ink-muted">Mật khẩu</span>
-            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-          </label>
+          {method === 'password' ? (
+            <label className="grid gap-1">
+              <span className="text-xs font-bold text-ink-muted">Mật khẩu</span>
+              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            </label>
+          ) : (
+            <label className="grid gap-1">
+              <span className="text-xs font-bold text-ink-muted">Mã OTP</span>
+              <Input
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.toUpperCase())}
+                placeholder="ABCD-EFGH"
+                autoComplete="one-time-code"
+                className="font-mono tracking-widest"
+              />
+              <span className="text-[11px] text-ink-dim">Quên mật khẩu? Nhờ quầy cấp mã 8 ký tự, dùng một lần, hạn 5 phút.</span>
+            </label>
+          )}
           {error ? <Notice tone="danger">{error}</Notice> : null}
-          <Button type="submit" variant="play" className="h-12 text-[15px]" disabled={!username || !password}>
-            <LogIn className="size-4" /> Vào máy
+          <Button type="submit" variant="play" className="h-12 text-[15px]" disabled={!username || !secret || !auth || busy}>
+            <LogIn className="size-4" /> {busy ? 'Đang kiểm tra…' : 'Vào máy'}
           </Button>
         </form>
-        <div className="mt-5 border-t border-edge-soft pt-4">
-          <div className="caption mb-2">Tài khoản thử (mật khẩu 123456)</div>
-          <div className="grid gap-1.5">
-            {state.accounts.map((a) => (
-              <button
-                key={a.username}
-                type="button"
-                onClick={() => {
-                  setUsername(a.username)
-                  setPassword(a.password)
-                }}
-                className="flex items-center justify-between rounded-xl border border-edge-soft bg-surface px-3 py-2 text-left hover:bg-surface-hover"
-              >
-                <span className="font-bold">{a.username}</span>
-                <span className="text-ink-muted">{formatXu(a.balance)}</span>
-              </button>
-            ))}
+        {auth?.simulated ? (
+          <div className="mt-5 border-t border-edge-soft pt-4">
+            <div className="caption mb-2">Tài khoản thử (mật khẩu 123456)</div>
+            <div className="grid gap-1.5">
+              {state.accounts
+                .filter((a) => a.password)
+                .map((a) => (
+                  <button
+                    key={a.username}
+                    type="button"
+                    onClick={() => {
+                      setUsername(a.username)
+                      setPassword(a.password)
+                    }}
+                    className="flex items-center justify-between rounded-xl border border-edge-soft bg-surface px-3 py-2 text-left hover:bg-surface-hover"
+                  >
+                    <span className="font-bold">{a.username}</span>
+                    <span className="text-ink-muted">{formatXu(a.balance)}</span>
+                  </button>
+                ))}
+            </div>
+            {method === 'otp' && auth.demoIssueOtp ? (
+              <div className="mt-3 flex items-center gap-2">
+                <Button
+                  className="h-9 px-3 text-xs"
+                  disabled={!username}
+                  onClick={() => {
+                    setDemoOtp(null)
+                    void auth.demoIssueOtp!(username).then(
+                      (c) => {
+                        setDemoOtp(c)
+                        setOtp(c)
+                      },
+                      (e: unknown) => setDemoOtp(e instanceof Error ? e.message : String(e)),
+                    )
+                  }}
+                >
+                  Quầy cấp OTP (giả lập)
+                </Button>
+                {demoOtp ? <span className="font-mono text-sm">{demoOtp}</span> : null}
+              </div>
+            ) : null}
           </div>
-        </div>
+        ) : null}
       </Glass>
     </div>
   )

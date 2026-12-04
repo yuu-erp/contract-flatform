@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, ClipboardCheck, Cpu, Crown, LayoutDashboard, ListOrdered, MessageCircle, Monitor, Settings, Store, Tags, Users, Utensils, Wallet, Wrench } from 'lucide-react'
+import { Bell, ChevronDown, ClipboardCheck, Cpu, Crown, LayoutDashboard, ListOrdered, MessageCircle, Monitor, Settings, Store, Tags, UserCog, Users, Utensils, Wallet, Wrench } from 'lucide-react'
 import { createContext, use, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { formatVnd } from '../../data/format'
@@ -32,8 +32,11 @@ function buildNav(b: { topups: number; orders: number; maintenance: number }): N
     ],
   },
   {
-    title: 'NET on-chain',
-    items: [{ to: '/manager/net', label: 'Giá, khu & máy', icon: Cpu }],
+    title: 'On-chain',
+    items: [
+      { to: '/manager/net', label: 'Giá, khu & máy', icon: Cpu },
+      { to: '/manager/team', label: 'Ca, vị trí & nhân viên', icon: UserCog },
+    ],
   },
   ]
 }

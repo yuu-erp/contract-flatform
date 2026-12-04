@@ -247,6 +247,15 @@ importers:
       '@meta-platform/chain':
         specifier: workspace:*
         version: link:../../packages/chain
+      '@metanodejs/fiai-sdk':
+        specifier: /Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk
+        version: link:../../../../../../../CONG_TY/metanode-finsdk/packages/fiai-sdk
+      '@metanodejs/mtn-contract':
+        specifier: ^1.0.8
+        version: 1.0.8
+      '@metanodejs/system-core':
+        specifier: ^1.0.19
+        version: 1.0.19
       lucide-react:
         specifier: ^1.46.0
         version: 1.76.0(@types/react@19.3.0)(react@19.3.1)
@@ -311,6 +320,9 @@ importers:
       '@metanodejs/system-core':
         specifier: ^1.0.19
         version: 1.0.19
+      '@noble/hashes':
+        specifier: ^1.8.0
+        version: 1.8.0
       viem:
         specifier: ^2.21.54
         version: 2.58.2(typescript@5.7.3)

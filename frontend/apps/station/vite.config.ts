@@ -1,9 +1,21 @@
+import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const localSdk = process.env.FIAI_SDK_PATH
+
 export default defineConfig({
   base: '/station/',
   plugins: [react(), tailwindcss()],
-  server: { port: 5176 },
+  resolve: {
+    alias: localSdk ? { '@metanodejs/fiai-sdk': path.resolve(localSdk) } : {},
+    dedupe: ['@metanodejs/fiai-sdk'],
+  },
+  optimizeDeps: { include: ['@metanodejs/fiai-sdk'] },
+  server: {
+    port: 5176,
+    // đọc deployments/ + abi/ ở gốc repo
+    fs: { allow: [path.resolve(__dirname, '../../..')] },
+  },
 })

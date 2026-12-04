@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { App } from '../src/App'
+import { createChainAuth, createDemoAuth } from '../src/chain/auth'
 import { loadMachine } from '../src/sim/machine'
 import { DEFAULT_CONFIG } from '../src/sim/store'
 
@@ -23,21 +24,55 @@ describe('máy trạm', () => {
     const b = loadMachine('', store, detect)
     expect(b.mac).toBe(a.mac)
     expect(loadMachine('', memoryStore(), () => ({})).specs).toBeNull()
-    expect(loadMachine('', memoryStore()).mac).toMatch(/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/)
+    expect(loadMachine('', memoryStore(), () => ({})).mac).toMatch(/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/)
   })
 
-  it('đăng nhập → màn phiên → đăng xuất về màn chờ', () => {
+  it('đăng nhập mật khẩu → màn phiên → đăng xuất về màn chờ', async () => {
     const machine = loadMachine('?mac=001122334455&cpu=i5-12400F', memoryStore(), () => ({}))
-    render(<App machine={machine} config={DEFAULT_CONFIG} />)
+    render(<App machine={machine} config={DEFAULT_CONFIG} auth={createDemoAuth(16)} />)
     expect(screen.getByText('00:11:22:33:44:55')).toBeTruthy()
     expect(screen.getByText('i5-12400F')).toBeTruthy()
     expect(screen.queryByText(/Ví máy/)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /^teo/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^teo/ }))
     fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
-    expect(screen.getByLabelText('Thời gian còn lại').textContent).toMatch(/^\d+:\d{2}:\d{2}$/)
+    expect((await screen.findByLabelText('Thời gian còn lại')).textContent).toMatch(/^\d+:\d{2}:\d{2}$/)
     fireEvent.click(screen.getByRole('button', { name: /Yêu cầu nạp/ }))
     expect(screen.getByText('Chờ xác nhận')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }))
     expect(screen.getByText(/Phiên của teo đã đóng \(đăng xuất\)/)).toBeTruthy()
+  })
+
+  it('sai mật khẩu báo lỗi; OTP quầy cấp đăng nhập được một lần', async () => {
+    render(<App machine={loadMachine('?mac=001122334455', memoryStore(), () => ({}))} config={DEFAULT_CONFIG} auth={createDemoAuth(16)} />)
+    const user = await screen.findByLabelText('Tên đăng nhập')
+    fireEvent.change(user, { target: { value: 'teo' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'sai-roi' } })
+    fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
+    expect(await screen.findByText('Sai tên đăng nhập hoặc mật khẩu')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'OTP từ quầy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quầy cấp OTP (giả lập)' }))
+    await waitFor(() => expect((screen.getByLabelText(/^Mã OTP/) as HTMLInputElement).value).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/))
+    fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
+    expect(await screen.findByLabelText('Thời gian còn lại')).toBeTruthy()
+    expect(screen.getByText('Tèo')).toBeTruthy()
+  })
+
+  it('bản chain: số dư lấy từ Ledger; số dư 0 thì không mở phiên', async () => {
+    const member = { account: '0x1', username: 'moi', displayName: 'Khách mới', status: 'active' as const, createdAt: 0, registeredBranch: 1 }
+    const login = { simulated: false, withPassword: async () => member, withOtp: async () => member }
+    let balance = 0n
+    const auth = Promise.resolve(createChainAuth('net-q1 · CN #1', login, async () => balance))
+    render(<App machine={loadMachine('?mac=001122334455', memoryStore(), () => ({}))} config={DEFAULT_CONFIG} auth={auth} />)
+    expect(await screen.findByText(/net-q1 · CN #1/)).toBeTruthy()
+    expect(screen.queryByText(/Tài khoản thử/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), { target: { value: 'moi' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'Xanh-la-cay-9' } })
+    fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
+    expect(await screen.findByText(/Số dư không đủ/)).toBeTruthy()
+    balance = 50_000n
+    fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
+    expect(await screen.findByText('Khách mới')).toBeTruthy()
+    expect(screen.getByText(/50\.000/)).toBeTruthy()
   })
 })

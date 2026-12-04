@@ -10,6 +10,11 @@ import resourceAbiJson from '../../../../abi/Resource.json'
 import netCatalogAbiJson from '../../../../abi/NetCatalog.json'
 import netSessionsAbiJson from '../../../../abi/NetSessions.json'
 import netActivityAbiJson from '../../../../abi/NetActivity.json'
+import dutyAbiJson from '../../../../abi/Duty.json'
+import permissionAbiJson from '../../../../abi/Permission.json'
+import customerDeskAbiJson from '../../../../abi/CustomerDesk.json'
+import agentUserRegistryAbiJson from '../../../../abi/AgentUserRegistry.json'
+import delegateRegistryAbiJson from '../../../../abi/DelegateRegistry.json'
 
 export type AbiParam = {
   name?: string
@@ -46,6 +51,11 @@ export const resourceAbi = resourceAbiJson as AbiEntry[]
 export const netCatalogAbi = netCatalogAbiJson as AbiEntry[]
 export const netSessionsAbi = netSessionsAbiJson as AbiEntry[]
 export const netActivityAbi = netActivityAbiJson as AbiEntry[]
+export const dutyAbi = dutyAbiJson as AbiEntry[]
+export const permissionAbi = permissionAbiJson as AbiEntry[]
+export const customerDeskAbi = customerDeskAbiJson as AbiEntry[]
+export const agentUserRegistryAbi = agentUserRegistryAbiJson as AbiEntry[]
+export const delegateRegistryAbi = delegateRegistryAbiJson as AbiEntry[]
 
 export const platformAccessABI = functionMap(platformAccessAbi)
 export const agentRegistryABI = functionMap(agentRegistryAbi)
@@ -58,6 +68,11 @@ export const resourceABI = functionMap(resourceAbi)
 export const netCatalogABI = functionMap(netCatalogAbi)
 export const netSessionsABI = functionMap(netSessionsAbi)
 export const netActivityABI = functionMap(netActivityAbi)
+export const dutyABI = functionMap(dutyAbi)
+export const permissionABI = functionMap(permissionAbi)
+export const customerDeskABI = functionMap(customerDeskAbi)
+export const agentUserRegistryABI = functionMap(agentUserRegistryAbi)
+export const delegateRegistryABI = functionMap(delegateRegistryAbi)
 
 export const allAbis: AbiEntry[] = [
   ...platformAccessAbi,

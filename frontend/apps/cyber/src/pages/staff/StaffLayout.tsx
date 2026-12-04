@@ -1,4 +1,4 @@
-import { Bell, BellRing, ClipboardCheck, MessageCircle, MonitorPlay, ScanLine, UserPlus, Utensils, Wallet } from 'lucide-react'
+import { Bell, BellRing, ClipboardCheck, KeyRound, MessageCircle, MonitorPlay, ScanLine, UserPlus, Utensils, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { formatVnd } from '../../data/format'
@@ -29,6 +29,7 @@ export function StaffLayout() {
         { to: '/staff/orders', label: 'Gọi món', icon: Utensils, badge: newOrders || undefined },
         { to: '/staff/members', label: 'Hội viên', icon: UserPlus },
         { to: '/staff/shift', label: 'Ca của tôi', icon: ClipboardCheck },
+        { to: '/staff/member-desk', label: 'Hội viên & OTP (on-chain)', icon: KeyRound },
       ],
     },
   ]
