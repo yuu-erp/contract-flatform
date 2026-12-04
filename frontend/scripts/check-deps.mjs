@@ -13,6 +13,8 @@ const ALLOWED_LOCAL_DEPS = new Map([
     new Set([
       '/Users/yuu/Downloads/metanode-finsdk/packages/fiai-sdk',
       '/Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk',
+      'file:/Users/yuu/Downloads/metanode-finsdk/packages/fiai-sdk',
+      'file:/Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk',
     ]),
   ],
 ])

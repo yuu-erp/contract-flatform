@@ -10,9 +10,9 @@ CI / reviewer trên môi trường không có SDK local: tạm đổi `@metanode
 
 ## SDK ví Meta (`@metanodejs/fiai-sdk`)
 
-Trên máy phát triển, **mọi** `package.json` trong `frontend/` khai báo trực tiếp:
+Trên máy phát triển, **mọi** `package.json` trong `frontend/` khai báo SDK local (tiền tố `file:` để pnpm link đúng):
 
-`/Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk`
+`file:/Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk`
 
 `pnpm lint` chạy `scripts/check-deps.mjs` — chỉ cho phép đường dẫn local với gói trên; mọi dependency khác phải dùng semver npm.
 
