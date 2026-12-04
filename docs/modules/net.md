@@ -95,9 +95,13 @@ Kịch bản chuẩn phục vụ: `docs/09-kich-ban-chuan.md` bước 5, 6, 10, 
 | Mức giá | `planId`, `branchId`, tên, giá gốc / giờ, tối đa 4 khung giờ. Gắn cho khu qua `setZonePlan(zoneId, planId)` (`0` = bỏ gắn). Khu có mức giá thì `priceAt` dùng giá + khung của mức giá; sửa mức giá (`updatePlan`) đổi giá mọi khu gắn nó. Quyền NET 6 | ≤ 16 mức / chi nhánh |
 | Máy trạm | `deviceId` (Resource) → `zoneId`, nhãn ("VIP-07"), trạng thái `Idle / Reserved / Maintenance / Retired`, `addedAt`, `stateAt` (lần đổi trạng thái cuối), `pcId` | ≤ 256 máy / chi nhánh (kể cả máy `Retired`) |
 
-**pcId** (`bytes32`): định danh phần cứng của máy trạm, để máy tự nhận ra mình (`stationOfPc(pcId) → deviceId`) mà không cần nhập số máy. Quy ước client: MAC 6 byte (bỏ `:`/`-`, chữ thường) đặt căn phải trong `bytes32` (`0x0000…001122334455`). `pcId ≠ 0` duy nhất toàn hệ (`PcIdTaken`); gắn khi `addStation(deviceId, zoneId, label, pcId)` hoặc đổi / gỡ bằng `setStationPc` (quyền NET 5, khi thay card mạng). MAC không phải dữ liệu cá nhân; khoá ký của máy vẫn là ví thiết bị ở `Resource`.
+**pcId** (`bytes32`): định danh phần cứng của máy trạm, để máy tự nhận ra mình (`stationOfPc(pcId) → deviceId`) mà không cần nhập số máy. Quy ước client: MAC 6 byte (bỏ `:`/`-`, chữ thường) đặt căn phải trong `bytes32` (`0x0000…001122334455`). `pcId ≠ 0` duy nhất toàn hệ (`PcIdTaken`); gắn khi `addStation(deviceId, zoneId, label, pcId)` hoặc đổi / gỡ bằng `setStationPc` (quyền NET 5, khi thay card mạng). MAC không phải dữ liệu cá nhân.
 
-Luồng Manager dựng phòng máy: `createPlan` → `createZone` → `setZonePlan` → `Resource.registerDevice(branch, 1, ví máy, nhãn)` → `addStation(…, pcId)`.
+Luồng Manager dựng phòng máy: `createPlan` → `createZone` → `setZonePlan` → `Resource.registerDevice(branch, 1, khoá thiết bị, tên máy)` → `addStation(…, pcId)`. Manager chỉ nhập tên máy, MAC và (không bắt buộc) thông số cấu hình.
+
+**Máy trạm không có ví cố định** (chốt 2026-12-04). `Resource` vẫn cần một `signer` khác 0 và duy nhất, nên client dùng khoá suy từ pcId: 20 byte cuối của `keccak256("meta-net.station" ‖ pcId)` (`stationDeviceKey`). Không ai giữ khoá riêng của địa chỉ này. Thông số cấu hình (CPU, GPU, RAM, màn hình, ghi chú) là mô tả, không phải trạng thái nghiệp vụ, nên lưu ngoài chain theo pcId (`StationSpecsStore`; tạm thời trong localStorage của trình duyệt Manager, sau chuyển về máy chủ tiệm / indexer).
+
+**Việc còn mở:** `NetSessions.startByCustomer`, `heartbeat` và `stop` đòi `msg.sender` là khoá thiết bị của máy (`_stationCaller`). Với khoá suy từ pcId, máy trạm không tự gửi được các giao dịch này. Trước khi chạy phiên on-chain cần ADR chọn cách mới, ví dụ: khách ký `PlayOn` và heartbeat bằng ví phiên (DelegateRegistry), hoặc máy chủ tiệm gửi thay (relayer có quyền NET), kèm `pcId` để xác định máy.
 
 ### NetSessions
 

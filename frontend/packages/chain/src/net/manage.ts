@@ -1,10 +1,13 @@
 import { asNumber, asRecord, asString, unwrapValue } from '../normalize'
-import { fetchBranchFloor, type BranchFloor, type NetFloorReader, type StationState } from './floor'
-import { macToPcId, normalizeMac } from './pc-id'
+import { fetchBranchFloor, toFloorStation, type BranchFloor, type NetFloorReader, type StationState } from './floor'
+import { macToPcId, normalizeMac, stationDeviceKey } from './pc-id'
+import { createStationSpecsStore, normalizeSpecs, validateSpecs, type StationSpecs, type StationSpecsStore } from './station-specs'
 
 /*
  * Luồng Manager dựng phòng máy NET (docs/modules/net.md mục 5):
  *   mức giá → khu (gắn mức giá) → đăng ký thiết bị ở Resource → thêm máy vào khu (kèm pcId từ MAC).
+ * Máy trạm không có ví cố định: khoá thiết bị ở Resource suy từ pcId (`stationDeviceKey`).
+ * Thông số cấu hình máy lưu ngoài chain theo pcId (`StationSpecsStore`).
  * `createChainNetManager` gọi contract thật qua SDK; `createMockNetManager` giữ trong bộ nhớ (preview / chain chưa có NET).
  * Hai bản cùng giao diện `NetManager` để UI không phân biệt.
  */
@@ -19,12 +22,12 @@ export type PricePlanInput = { name: string; pricePerHour: number; windows: Pric
 export type AddMachineInput = {
   branchId: number
   zoneId: number
-  /** Nhãn máy, ≤ 32 byte ("VIP-07"). */
+  /** Tên máy, ≤ 32 byte ("VIP-07"). */
   label: string
   /** MAC card mạng → pcId. */
   mac: string
-  /** Ví ký của máy trạm (khoá thiết bị ở Resource). */
-  signer: string
+  /** Thông số cấu hình (ngoài chain). */
+  specs?: Partial<StationSpecs> | null
 }
 
 export interface NetManager {
@@ -44,6 +47,9 @@ export interface NetManager {
   setStationState(deviceId: number, state: StationState): Promise<void>
   /** deviceId của máy có MAC này (0 = chưa có). */
   stationByMac(mac: string): Promise<number>
+  /** Thông số cấu hình của máy theo pcId (`null` = chưa khai). */
+  stationSpecs(pcId: string): Promise<StationSpecs | null>
+  setStationSpecs(pcId: string, specs: Partial<StationSpecs> | null): Promise<void>
 }
 
 /** `INetCatalog.StationState`. */
@@ -71,11 +77,10 @@ export function validatePlanInput(input: PricePlanInput): string | null {
 
 export function validateMachineInput(input: AddMachineInput): string | null {
   const label = input.label.trim()
-  if (!label || new TextEncoder().encode(label).length > 32) return 'Nhãn máy 1–32 byte'
+  if (!label || new TextEncoder().encode(label).length > 32) return 'Tên máy 1–32 byte'
   if (!normalizeMac(input.mac)) return 'MAC không hợp lệ (12 hex, vd 00:11:22:aa:bb:cc)'
-  if (!/^0x[0-9a-fA-F]{40}$/.test(input.signer.trim())) return 'Địa chỉ ví máy trạm không hợp lệ'
   if (!input.zoneId) return 'Chọn khu'
-  return null
+  return validateSpecs(input.specs)
 }
 
 function asIds(value: unknown): number[] {
@@ -98,6 +103,15 @@ function windowsArg(ws: PriceWindow[]) {
     endMin: String(w.endMin),
     pricePerHour: String(w.pricePerHour),
   }))
+}
+
+/** Đổi MAC thì chuyển thông số cấu hình sang pcId mới. */
+function moveSpecs(store: StationSpecsStore, from: string, to: string) {
+  if (!from || from.toLowerCase() === to.toLowerCase()) return
+  const v = store.get(from)
+  if (!v) return
+  store.set(to, v)
+  store.set(from, null)
 }
 
 function assertOk(error: string | null) {
@@ -137,6 +151,7 @@ export function createChainNetManager(
   catalog: NetCatalogWriter,
   resource: ResourceWriter,
   sessions: NetSessionsReader,
+  specs: StationSpecsStore = createStationSpecsStore(),
 ): NetManager {
   const reader: NetFloorReader = {
     zonesOf: (b) => catalog.zonesOf(b),
@@ -200,7 +215,7 @@ export function createChainNetManager(
       assertOk(validateMachineInput(input))
       const pcId = macToPcId(input.mac)
       if (asNumber(await catalog.stationOfPc(pcId)) !== 0) throw new Error('MAC này đã gắn cho máy khác')
-      const signer = input.signer.trim()
+      const signer = stationDeviceKey(pcId)
       let deviceId = asNumber(await resource.deviceOfSigner(signer))
       if (deviceId === 0) {
         await resource.registerDevice(String(input.branchId), String(NET_MODULE_ID), signer, input.label.trim())
@@ -208,11 +223,15 @@ export function createChainNetManager(
         if (deviceId === 0) throw new Error('Không đọc được deviceId sau khi đăng ký thiết bị')
       }
       await catalog.addStation(String(deviceId), String(input.zoneId), input.label.trim(), pcId)
+      specs.set(pcId, normalizeSpecs(input.specs))
       return deviceId
     },
 
     async setStationPc(deviceId, mac) {
-      await catalog.setStationPc(String(deviceId), macToPcId(mac))
+      const pcId = macToPcId(mac)
+      const old = toFloorStation(deviceId, await catalog.getStation(String(deviceId))).pcId
+      await catalog.setStationPc(String(deviceId), pcId)
+      moveSpecs(specs, old, pcId)
     },
 
     async setStationState(deviceId, state) {
@@ -221,6 +240,15 @@ export function createChainNetManager(
 
     async stationByMac(mac) {
       return asNumber(await catalog.stationOfPc(macToPcId(mac)))
+    },
+
+    async stationSpecs(pcId) {
+      return specs.get(pcId)
+    },
+
+    async setStationSpecs(pcId, value) {
+      assertOk(validateSpecs(value))
+      specs.set(pcId, normalizeSpecs(value))
     },
   }
 }
@@ -235,7 +263,6 @@ type MockStation = {
   label: string
   state: StationState
   pcId: string
-  signer: string
   addedAt: number
   stateAt: number
 }
@@ -244,7 +271,10 @@ const MAX_PLANS = 16
 const MAX_ZONES = 16
 
 /** Manager NET trong bộ nhớ, cùng luật kiểm như contract (trần, trùng MAC, đúng chi nhánh). */
-export function createMockNetManager(now: () => number = () => Math.floor(Date.now() / 1000)): NetManager {
+export function createMockNetManager(
+  now: () => number = () => Math.floor(Date.now() / 1000),
+  specs: StationSpecsStore = createStationSpecsStore(),
+): NetManager {
   const plans = new Map<number, PricePlan & { branchId: number }>()
   const zones = new Map<number, MockZone>()
   const stations = new Map<number, MockStation>()
@@ -340,8 +370,6 @@ export function createMockNetManager(now: () => number = () => Math.floor(Date.n
       if (!z.active) throw new Error('Khu đang tắt')
       const pcId = macToPcId(input.mac)
       if (pcOwner(pcId)) throw new Error('MAC này đã gắn cho máy khác')
-      const signer = input.signer.trim().toLowerCase()
-      if ([...stations.values()].some((s) => s.signer === signer)) throw new Error('Ví máy trạm đã thuộc máy khác')
       const deviceId = nextDevice++
       stations.set(deviceId, {
         deviceId,
@@ -350,10 +378,10 @@ export function createMockNetManager(now: () => number = () => Math.floor(Date.n
         label: input.label.trim(),
         state: 'idle',
         pcId,
-        signer,
         addedAt: now(),
         stateAt: 0,
       })
+      specs.set(pcId, normalizeSpecs(input.specs))
       return deviceId
     },
 
@@ -362,6 +390,7 @@ export function createMockNetManager(now: () => number = () => Math.floor(Date.n
       const pcId = macToPcId(mac)
       const owner = pcOwner(pcId)
       if (owner && owner !== deviceId) throw new Error('MAC này đã gắn cho máy khác')
+      moveSpecs(specs, s.pcId, pcId)
       s.pcId = pcId
     },
 
@@ -373,6 +402,15 @@ export function createMockNetManager(now: () => number = () => Math.floor(Date.n
 
     async stationByMac(mac) {
       return pcOwner(macToPcId(mac))
+    },
+
+    async stationSpecs(pcId) {
+      return specs.get(pcId)
+    },
+
+    async setStationSpecs(pcId, value) {
+      assertOk(validateSpecs(value))
+      specs.set(pcId, normalizeSpecs(value))
     },
   }
 }

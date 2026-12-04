@@ -1,7 +1,12 @@
 import {
   createMockNetManager,
+  EMPTY_SPECS,
+  formatSpecs,
+  macToPcId,
   missingNetKeys,
   pcIdToMac,
+  SPEC_KEYS,
+  SPEC_LABEL,
   useNetManager,
   validateMachineInput,
   validatePlanInput,
@@ -9,6 +14,7 @@ import {
   type NetManager,
   type PricePlan,
   type PriceWindow,
+  type StationSpecs,
 } from '@meta-platform/chain'
 import { Monitor, Pencil, Plus, Tags, Trash2, LayoutGrid } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
@@ -22,7 +28,8 @@ import { Button, Card, CardBody, CardHeader, Dialog, Field, Notice, Select, Tabl
 
 /*
  * Manager dựng phòng máy NET trên chain (docs/modules/net.md mục 5):
- *   1. tạo mức giá (giá gốc + ≤ 4 khung giờ) → 2. tạo khu, gắn mức giá → 3. thêm máy vào khu (MAC → pcId, ví máy trạm).
+ *   1. tạo mức giá (giá gốc + ≤ 4 khung giờ) → 2. tạo khu, gắn mức giá → 3. thêm máy vào khu (tên, MAC → pcId, thông số cấu hình).
+ * Máy trạm không có ví cố định; thông số cấu hình lưu ngoài chain theo pcId.
  * Deployments chưa có NET (hoặc VITE_NET_MOCK=1, hoặc bản demo không ví) thì chạy `createMockNetManager` trong bộ nhớ.
  */
 
@@ -52,7 +59,7 @@ function ChainNetSetup() {
   return <NetSetupView manager={manager} branchId={gate.branchId} />
 }
 
-type Data = { plans: PricePlan[]; floor: BranchFloor }
+type Data = { plans: PricePlan[]; floor: BranchFloor; specs: Record<string, StationSpecs | null> }
 
 const toHm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 const fromHm = (s: string) => {
@@ -75,7 +82,9 @@ export function NetSetupView({ manager, branchId }: { manager: NetManager; branc
   const reload = useCallback(async () => {
     try {
       const [plans, floor] = await Promise.all([manager.listPlans(branchId), manager.floor(branchId)])
-      setData({ plans, floor })
+      const pcIds = floor.stations.map((s) => s.pcId)
+      const list = await Promise.all(pcIds.map((pc) => manager.stationSpecs(pc)))
+      setData({ plans, floor, specs: Object.fromEntries(pcIds.map((pc, i) => [pc, list[i] ?? null])) })
     } catch (e) {
       setError(errText(e))
     }
@@ -244,7 +253,7 @@ export function NetSetupView({ manager, branchId }: { manager: NetManager; branc
         />
         <CardBody>
           {stations.length === 0 ? (
-            <Empty>Chưa có máy. Mở app Station trên máy trạm để lấy MAC + ví máy, rồi thêm vào khu.</Empty>
+            <Empty>Chưa có máy. Mở app Station trên máy trạm để lấy tên máy, MAC và cấu hình, rồi thêm vào khu.</Empty>
           ) : (
             <Table>
               <thead>
@@ -252,6 +261,7 @@ export function NetSetupView({ manager, branchId }: { manager: NetManager; branc
                   <Th>Máy</Th>
                   <Th>Khu</Th>
                   <Th>MAC (pcId)</Th>
+                  <Th>Cấu hình</Th>
                   <Th>Trạng thái</Th>
                   <Th align="right">#device</Th>
                 </tr>
@@ -262,6 +272,9 @@ export function NetSetupView({ manager, branchId }: { manager: NetManager; branc
                     <Td className="font-bold">{s.label}</Td>
                     <Td>{zoneName(s.zoneId)}</Td>
                     <Td className="font-mono text-xs">{pcIdToMac(s.pcId) ?? '—'}</Td>
+                    <Td className="text-ink-muted" title={data?.specs[s.pcId]?.note || undefined}>
+                      {formatSpecs(data?.specs[s.pcId]) || '—'}
+                    </Td>
                     <Td>{s.inUse ? 'Đang chơi' : STATE_LABEL[s.state]}</Td>
                     <Td align="right">{s.deviceId}</Td>
                   </Tr>
@@ -447,6 +460,17 @@ function ZoneDialog({
   )
 }
 
+const SPEC_PLACEHOLDER: StationSpecs = { cpu: 'i5-12400F', gpu: 'RTX 3060 12GB', ram: '16 GB', monitor: '24" 165Hz', note: 'Ghế gaming, tai nghe…' }
+
+/** MAC → pcId để xem trước; `null` nếu MAC chưa hợp lệ. */
+function pcIdOf(mac: string): string | null {
+  try {
+    return macToPcId(mac)
+  } catch {
+    return null
+  }
+}
+
 function MachineDialog({
   open,
   zones,
@@ -458,20 +482,21 @@ function MachineDialog({
   zones: BranchFloor['zones']
   busy: boolean
   onClose: () => void
-  onSave: (input: { zoneId: number; label: string; mac: string; signer: string }) => void
+  onSave: (input: { zoneId: number; label: string; mac: string; specs: StationSpecs }) => void
 }) {
   const [zoneId, setZoneId] = useState(0)
   const [label, setLabel] = useState('')
   const [mac, setMac] = useState('')
-  const [signer, setSigner] = useState('')
-  const input = { branchId: 0, zoneId: zoneId || zones[0]?.id || 0, label, mac, signer }
+  const [specs, setSpecs] = useState<StationSpecs>(EMPTY_SPECS)
+  const input = { branchId: 0, zoneId: zoneId || zones[0]?.id || 0, label, mac, specs }
+  const pcId = pcIdOf(mac)
   const bad = validateMachineInput(input)
   return (
     <Dialog
       open={open}
       title="Thêm máy vào khu"
       onClose={onClose}
-      width={500}
+      width={560}
       footer={
         <>
           <Button onClick={onClose}>Huỷ</Button>
@@ -490,16 +515,22 @@ function MachineDialog({
           ))}
         </Select>
       </Field>
-      <Field label="Nhãn máy">
+      <Field label="Tên máy">
         <TextInput value={label} onChange={(e) => setLabel(e.target.value)} placeholder="STD-01" maxLength={32} />
       </Field>
-      <Field label="MAC card mạng" hint="Đổi thành pcId (bytes32) để máy tự nhận ra mình.">
+      <Field label="MAC card mạng" hint="App Station hiện MAC ở màn chờ. Đổi thành pcId (bytes32) để máy tự nhận ra mình.">
         <TextInput value={mac} onChange={(e) => setMac(e.target.value)} placeholder="00:11:22:aa:bb:cc" className="font-mono" />
       </Field>
-      <Field label="Ví máy trạm" hint="Khoá ký của máy (Resource.registerDevice). App Station hiện địa chỉ này ở màn chờ.">
-        <TextInput value={signer} onChange={(e) => setSigner(e.target.value)} placeholder="0x…" className="font-mono" />
-      </Field>
-      {(mac || signer || label) && bad ? <Notice tone="warn">{bad}</Notice> : null}
+      {pcId ? <div className="-mt-2 font-mono text-[11px] break-all text-ink-dim">pcId {pcId}</div> : null}
+      <div className="caption">Cấu hình máy (không bắt buộc, lưu ngoài chain)</div>
+      <div className="grid grid-cols-2 gap-x-3">
+        {SPEC_KEYS.map((k) => (
+          <Field key={k} label={SPEC_LABEL[k]}>
+            <TextInput value={specs[k]} onChange={(e) => setSpecs((s) => ({ ...s, [k]: e.target.value }))} placeholder={SPEC_PLACEHOLDER[k]} maxLength={64} />
+          </Field>
+        ))}
+      </div>
+      {(mac || label) && bad ? <Notice tone="warn">{bad}</Notice> : null}
     </Dialog>
   )
 }

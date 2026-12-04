@@ -32,12 +32,15 @@ describe('Manager dựng phòng máy NET (giả lập)', () => {
     expect(await screen.findByText('Đã tạo khu "Phòng VIP"')).toBeTruthy()
 
     fireEvent.click(btn('Thêm máy'))
-    type('Nhãn máy', 'VIP-01')
+    expect(within(dialog()).queryByLabelText(/Ví máy/)).toBeNull()
+    type('Tên máy', 'VIP-01')
     type(/^MAC card mạng/, '00-11-22-AA-BB-CC')
-    type(/^Ví máy trạm/, '0x00000000000000000000000000000000000000b1')
+    type('CPU', 'i5-12400F')
+    type('RAM', '16 GB')
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Thêm máy' }))
     expect(await screen.findByText('Đã thêm máy "VIP-01"')).toBeTruthy()
     expect(screen.getByText('00:11:22:aa:bb:cc')).toBeTruthy()
+    expect(screen.getByText('i5-12400F · 16 GB')).toBeTruthy()
 
     const floor = await manager.floor(3)
     expect(floor.zones[0]).toMatchObject({ name: 'Phòng VIP', planId: 1 })
@@ -45,9 +48,8 @@ describe('Manager dựng phòng máy NET (giả lập)', () => {
 
     // MAC trùng bị chặn
     fireEvent.click(btn('Thêm máy'))
-    type('Nhãn máy', 'VIP-02')
+    type('Tên máy', 'VIP-02')
     type(/^MAC card mạng/, '00:11:22:aa:bb:cc')
-    type(/^Ví máy trạm/, '0x00000000000000000000000000000000000000b2')
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Thêm máy' }))
     await waitFor(() => expect(screen.getByText(/MAC này đã gắn cho máy khác/)).toBeTruthy())
   })

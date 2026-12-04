@@ -5,7 +5,9 @@ import { planPriceAt, type PricePlan } from '@meta-platform/chain'
  *   - mở phiên trừ trước phút đầu; không đủ tiền 1 phút thì không mở;
  *   - mỗi khi tới `chargedUntil` máy gửi heartbeat: đủ tiền thì trừ thêm 1 phút, không thì đóng phiên (hết tiền);
  *   - giá theo mức giá của khu tại thời điểm trừ (khung giờ địa phương).
- * Bản thật: đăng nhập = scrypt(mật khẩu) → khoá khách → ký PlayOn → NetSessions.startByCustomer; heartbeat do ví máy ký.
+ * Bản thật: đăng nhập = scrypt(mật khẩu) → khoá khách → ký PlayOn → NetSessions.startByCustomer; heartbeat.
+ * Lưu ý: NetSessions hiện bắt máy trạm tự gửi giao dịch bằng khoá thiết bị, mà máy trạm không có ví cố định
+ * — cần đổi contract trước khi chạy thật (docs/modules/net.md mục 5).
  */
 
 export type Account = { username: string; password: string; name: string; balance: number; bonus: number }
