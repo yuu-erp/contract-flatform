@@ -29,7 +29,17 @@ const GateContext = createContext<GateInfo | null>(null)
 export const useGate = () => use(GateContext)
 
 const ROLE_LABEL: Record<BranchGateRole, string> = { owner: 'Owner', manager: 'Manager', staff: 'Staff' }
-const NEED_LABEL = { manager: 'Manager (hoặc Owner)', staff: 'Staff / Manager / Owner' } as const
+const NEED_LABEL = { owner: 'Owner (chủ agent)', manager: 'Manager (hoặc Owner)', staff: 'Staff / Manager / Owner' } as const
+
+export type GateNeed = keyof typeof NEED_LABEL
+
+function allowed(need: GateNeed, role: BranchGateRole): boolean {
+  if (need === 'owner') return role === 'owner'
+  if (need === 'manager') return canManage(role)
+  return true
+}
+
+const SUBTITLE: Record<GateNeed, string> = { owner: 'Đăng nhập Owner', manager: 'Đăng nhập Manager', staff: 'Đăng nhập Staff' }
 
 function gateReader(account: string) {
   const addr = parsePlatformDeployments(cyberDeployments)
@@ -60,16 +70,16 @@ function failText(g: Extract<BranchGate, { ok: false }>): string {
 }
 
 /**
- * Cổng vào màn Manager / Staff: domain tiệm (env) → chi nhánh → vai trò ví đang chọn. Không có ChainRoot (test, demo)
+ * Cổng vào màn Owner / Manager / Staff: domain tiệm (env) → chi nhánh → vai trò ví đang chọn. Không có ChainRoot (test, demo)
  * thì cho qua.
  */
-export function RoleGate({ need, children }: { need: 'manager' | 'staff'; children: ReactNode }) {
+export function RoleGate({ need, children }: { need: GateNeed; children: ReactNode }) {
   const enabled = useChainEnabled()
   if (!enabled) return children
   return <ChainGate need={need}>{children}</ChainGate>
 }
 
-function ChainGate({ need, children }: { need: 'manager' | 'staff'; children: ReactNode }) {
+function ChainGate({ need, children }: { need: GateNeed; children: ReactNode }) {
   const config = configError()
   const wallet = useActiveWallet()
   const connect = useConnectWallet('dark')
@@ -81,7 +91,7 @@ function ChainGate({ need, children }: { need: 'manager' | 'staff'; children: Re
   })
 
   const g = gate.data
-  if (g?.ok && (need === 'staff' || canManage(g.role))) {
+  if (g?.ok && allowed(need, g.role)) {
     return <GateContext value={{ domain: g.domain, branchId: g.branchId, agentId: g.agentId, role: g.role, account }}>{children}</GateContext>
   }
 
@@ -98,7 +108,7 @@ function ChainGate({ need, children }: { need: 'manager' | 'staff'; children: Re
     <div className="relative grid min-h-dvh place-items-center p-6">
       <Backdrop />
       <Glass className="flex w-full max-w-[520px] flex-col gap-4 p-8">
-        <Brand subtitle={need === 'manager' ? 'Đăng nhập Manager' : 'Đăng nhập Staff'} />
+        <Brand subtitle={SUBTITLE[need]} />
         <div className="grid gap-2 rounded-2xl border border-edge-soft bg-black/20 p-4 text-[13px]">
           <div className="flex items-center gap-2">
             <Store className="size-4 text-ink-dim" /> Tiệm: <b>{cyberEnv.branchDomain || '—'}</b>

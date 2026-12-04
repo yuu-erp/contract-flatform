@@ -28,6 +28,7 @@ import { OwnerAudit } from './pages/owner/OwnerAudit'
 import { OwnerBranches } from './pages/owner/OwnerBranches'
 import { OwnerCampaigns } from './pages/owner/OwnerCampaigns'
 import { OwnerFloor } from './pages/owner/OwnerFloor'
+import { OwnerManagers } from './pages/owner/OwnerManagers'
 import { OwnerMembers } from './pages/owner/OwnerMembers'
 import { OwnerOverview } from './pages/owner/OwnerOverview'
 import { OwnerPricing } from './pages/owner/OwnerPricing'
@@ -39,13 +40,20 @@ import { StaffDesk } from './pages/staff/StaffDesk'
 import { StaffLayout } from './pages/staff/StaffLayout'
 import { StaffMembers, StaffOrders, StaffRequests, StaffShift, StaffTopup } from './pages/staff/StaffPages'
 
-/** Toàn bộ tuyến. Manager / Staff qua cổng ví (`RoleGate`) khi có `ChainRoot`. Kho demo nằm trong đây để mỗi lần render (mỗi test) có kho mới; đổi vai trò giữ nguyên kho. */
+/** Toàn bộ tuyến. Owner / Manager / Staff qua cổng ví (`RoleGate`) khi có `ChainRoot`. Kho demo nằm trong đây để mỗi lần render (mỗi test) có kho mới; đổi vai trò giữ nguyên kho. */
 export function AppRoutes() {
   return (
     <CyberStoreProvider>
       <Routes>
         <Route index element={<RolePicker />} />
-        <Route path="owner" element={<OwnerLayout />}>
+        <Route
+          path="owner"
+          element={
+            <RoleGate need="owner">
+              <OwnerLayout />
+            </RoleGate>
+          }
+        >
           <Route index element={<OwnerOverview />} />
           <Route path="branches" element={<OwnerBranches />} />
           <Route path="floor" element={<OwnerFloor />} />
@@ -54,6 +62,7 @@ export function AppRoutes() {
           <Route path="pricing" element={<OwnerPricing />} />
           <Route path="vouchers" element={<OwnerCampaigns />} />
           <Route path="staff" element={<OwnerStaff />} />
+          <Route path="managers" element={<OwnerManagers />} />
           <Route path="shifts" element={<OwnerShifts />} />
           <Route path="audit" element={<OwnerAudit />} />
           <Route path="*" element={<ComingSoon title="Màn Owner" />} />

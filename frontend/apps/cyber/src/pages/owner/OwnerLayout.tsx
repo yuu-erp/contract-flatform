@@ -1,7 +1,8 @@
-import { Bell, ClipboardCheck, Crown, LayoutDashboard, MessageCircle, Monitor, ScrollText, Settings, Store, Tags, Ticket, Users, Wallet } from 'lucide-react'
+import { Bell, ClipboardCheck, Crown, KeyRound, LayoutDashboard, MessageCircle, Monitor, ScrollText, Settings, Store, Tags, Ticket, Users, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { formatVnd, formatNumber } from '../../data/format'
+import { GateChip, useGate } from '../../chain/RoleGate'
 import { DashboardLayout } from '../../layout/DashboardLayout'
 import { IconCluster, InfoPill, SearchInput, UserChip, type NavSection } from '../../ui'
 
@@ -26,6 +27,7 @@ const NAV: NavSection[] = [
   {
     title: 'Vận hành',
     items: [
+      { to: '/owner/managers', label: 'Manager & phân quyền', icon: KeyRound },
       { to: '/owner/staff', label: 'Nhân sự', icon: Users },
       { to: '/owner/shifts', label: 'Ca & đối soát', icon: ClipboardCheck, badge: 2 },
       { to: '/owner/audit', label: 'Nhật ký', icon: ScrollText },
@@ -35,12 +37,17 @@ const NAV: NavSection[] = [
 
 export function OwnerLayout() {
   const [q, setQ] = useState('')
+  const gate = useGate()
   return (
     <DashboardLayout
       nav={NAV}
       topbar={
         <>
-          <UserChip name="Hoàng Long" tag="OWNER" subtitle="5 chi nhánh · 240 máy" gradient="linear-gradient(135deg,#f472b6,#a78bfa)" />
+          {gate ? (
+            <GateChip />
+          ) : (
+            <UserChip name="Hoàng Long" tag="OWNER" subtitle="5 chi nhánh · 240 máy" gradient="linear-gradient(135deg,#f472b6,#a78bfa)" />
+          )}
           <InfoPill
             items={[
               { label: 'Hôm nay:', value: formatVnd(18_420_000) },

@@ -1,1 +1,0 @@
-export { readDomainParam, withDomain } from '@meta-platform/chain'

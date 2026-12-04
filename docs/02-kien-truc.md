@@ -126,7 +126,7 @@ Chi tiết: ADR 0031.
 | FullDB (precompile `0x…0107`) | Lịch sử, hồ sơ, tìm kiếm | Chỉ đi qua `HistoryIndex` |
 | Indexer | Báo cáo, bảng công, tổng hợp | Chưa có; hiện đọc FullDB trực tiếp |
 | Relayer | Trả gas hộ cho khách/nhân viên | Cần ADR riêng (hạn mức theo agent, khoá tách quyền) |
-| Frontend | `frontend/` pnpm: `packages/chain` (adapter ABI), `packages/ui`, `apps/platform`, `apps/agent`, `apps/cyber` | App chỉ gọi chain qua `packages/chain`; ABI sinh tự động |
+| Frontend | `frontend/` pnpm: `packages/chain` (adapter ABI), `packages/ui`, `apps/platform`, `apps/platform-v2`, `apps/cyber` (Owner / Manager / Staff tại tiệm), `apps/station` (máy trạm) | App chỉ gọi chain qua `packages/chain`; ABI sinh tự động |
 
 ## 9. Trạng thái quyết định
 

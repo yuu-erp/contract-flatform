@@ -22,16 +22,16 @@ Tùy chọn khi dev (alias Vite, không sửa `package.json`):
 FIAI_SDK_PATH=/đường/tới/metanode-finsdk/packages/fiai-sdk pnpm --filter platform dev
 ```
 
-Cấu hình trong `apps/platform/vite.config.ts` và `apps/agent/vite.config.ts`.
+Cấu hình trong `apps/platform/vite.config.ts` và `apps/platform-v2/vite.config.ts`.
 
 ## Chạy app
 
 ```bash
 cd frontend
 pnpm --filter platform dev    # http://localhost:5173/platform/
-pnpm --filter agent dev       # http://localhost:5174/agent/
-VITE_PREVIEW=mock pnpm --filter agent dev   # dữ liệu giả
-pnpm --filter agent shots
+pnpm --filter platform-v2 dev # quản trị nền tảng (tạo agent, chi nhánh)
+pnpm --filter cyber dev       # http://localhost:5175/cyber/ — Owner (thêm manager), Manager, Staff; cần apps/cyber/.env.local
+pnpm --filter station dev     # http://localhost:5176/station/ — máy trạm (giả lập)
 ```
 
 ## Kiểm tra
