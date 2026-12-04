@@ -9,7 +9,7 @@ describe('fetchBranchFloor', () => {
       7,
       [
         { id: 1, name: 'Standard', pricePerHour: 10_000 },
-        { id: 2, name: 'VIP', pricePerHour: 15_000, active: false },
+        { id: 2, name: 'VIP', pricePerHour: 15_000, active: false, planId: 0 },
       ],
       [
         { deviceId: 11, zoneId: 1, label: 'STD-01', session: { id: 5, account: TEO, startedAt: 100, chargedUntil: 700, charged: 1666n } },
@@ -19,8 +19,8 @@ describe('fetchBranchFloor', () => {
     )
     const floor = await fetchBranchFloor(reader, 7)
     expect(floor.zones).toEqual([
-      { id: 1, name: 'Standard', pricePerHour: 10_000, active: true },
-      { id: 2, name: 'VIP', pricePerHour: 15_000, active: false },
+      { id: 1, name: 'Standard', pricePerHour: 10_000, active: true, planId: 0 },
+      { id: 2, name: 'VIP', pricePerHour: 15_000, active: false, planId: 0 },
     ])
     expect(floor.stations.map((s) => [s.label, s.state, s.inUse])).toEqual([
       ['STD-01', 'idle', true],
@@ -54,6 +54,7 @@ describe('chuẩn hoá kết quả SDK dạng object có tên', () => {
       inUse: true,
       addedAt: 0,
       stateAt: 0,
+      pcId: '0x' + '0'.repeat(64),
     })
     expect(toFloorStation(4, { zoneId: '2', state: '4', inUse: false, label: 'R-2', addedAt: '100', stateAt: '200' })).toMatchObject({
       state: 'retired',

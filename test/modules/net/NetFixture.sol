@@ -147,7 +147,7 @@ abstract contract NetFixture is StaffFixture {
         dev1 = resource.registerDevice(b1, NET_ID, pc1, "PC-01");
         vm.startPrank(branchManager);
         zoneStd = catalog.createZone(b1, "Standard", 10_000);
-        catalog.addStation(dev1, zoneStd, "STD-01");
+        catalog.addStation(dev1, zoneStd, "STD-01", bytes32(0));
         vm.stopPrank();
     }
 

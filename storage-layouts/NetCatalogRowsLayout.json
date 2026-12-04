@@ -30,69 +30,105 @@
   "string"
  ],
  [
-  "windowRow",
+  "zoneRow.planId",
   2,
+  0,
+  "uint64"
+ ],
+ [
+  "windowRow",
+  3,
   0,
   "struct INetCatalog.Window"
  ],
  [
   "windowRow.startMin",
-  2,
+  3,
   0,
   "uint16"
  ],
  [
   "windowRow.endMin",
-  2,
+  3,
   2,
   "uint16"
  ],
  [
   "windowRow.pricePerHour",
-  2,
+  3,
   4,
   "uint128"
  ],
  [
   "stationRow",
-  3,
+  4,
   0,
   "struct INetCatalog.Station"
  ],
  [
   "stationRow.zoneId",
-  3,
+  4,
   0,
   "uint64"
  ],
  [
   "stationRow.state",
-  3,
+  4,
   8,
   "enum INetCatalog.StationState"
  ],
  [
   "stationRow.inUse",
-  3,
+  4,
   9,
   "bool"
  ],
  [
   "stationRow.label",
-  4,
+  5,
   0,
   "string"
  ],
  [
   "stationRow.addedAt",
-  5,
+  6,
   0,
   "uint64"
  ],
  [
   "stationRow.stateAt",
-  5,
+  6,
   8,
   "uint64"
+ ],
+ [
+  "stationRow.pcId",
+  7,
+  0,
+  "bytes32"
+ ],
+ [
+  "planRow",
+  8,
+  0,
+  "struct INetCatalog.PricePlan"
+ ],
+ [
+  "planRow.branchId",
+  8,
+  0,
+  "uint64"
+ ],
+ [
+  "planRow.pricePerHour",
+  8,
+  8,
+  "uint128"
+ ],
+ [
+  "planRow.name",
+  9,
+  0,
+  "string"
  ]
 ]

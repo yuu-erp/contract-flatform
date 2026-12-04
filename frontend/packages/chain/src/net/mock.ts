@@ -13,7 +13,7 @@ import {
   type UptimeRecord,
 } from './history'
 
-export type MockFloorZone = { id: number; name: string; pricePerHour: number; active?: boolean }
+export type MockFloorZone = { id: number; name: string; pricePerHour: number; active?: boolean; planId?: number }
 export type MockFloorStation = {
   deviceId: number
   zoneId: number
@@ -22,6 +22,7 @@ export type MockFloorStation = {
   state?: 1 | 2 | 3 | 4
   addedAt?: number
   stateAt?: number
+  pcId?: string
   session?: { id: number; account: string; startedAt: number; chargedUntil: number; charged: bigint; lastBeat?: number }
 }
 
@@ -42,7 +43,7 @@ export function createMockNetFloor(
     },
     async getZone(id) {
       const z = zones.find((x) => x.id === Number(id))
-      return z ? [branchId, z.active ?? true, z.pricePerHour, z.name] : [0, false, 0, '']
+      return z ? [branchId, z.active ?? true, z.pricePerHour, z.name, z.planId ?? 0] : [0, false, 0, '', 0]
     },
     async stationsOf(b, offset, limit) {
       if (Number(b) !== branchId) return []
@@ -51,8 +52,8 @@ export function createMockNetFloor(
     async getStation(id) {
       const s = byDevice.get(Number(id))
       return s
-        ? [s.zoneId, s.state ?? 1, Boolean(s.session), s.label, s.addedAt ?? 0, s.stateAt ?? 0]
-        : [0, 0, false, '', 0, 0]
+        ? [s.zoneId, s.state ?? 1, Boolean(s.session), s.label, s.addedAt ?? 0, s.stateAt ?? 0, s.pcId ?? '0x']
+        : [0, 0, false, '', 0, 0, '0x']
     },
     async sessionOfDevice(id) {
       return byDevice.get(Number(id))?.session?.id ?? 0

@@ -16,6 +16,7 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
     uint8 public constant MODULE_ID = 1;
     uint16 private constant SERVICE_BIT = 1; // = 1 << (MODULE_ID - 1)
     uint256 public constant MAX_ZONES = 16;
+    uint256 public constant MAX_PLANS = 16;
     uint256 public constant MAX_STATIONS = 256;
     uint256 public constant MAX_WINDOWS = 4;
     uint256 public constant MAX_NAME = 32;
@@ -40,6 +41,12 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         mapping(uint64 => uint64[]) zonesOf; // branchId → zoneIds
         mapping(uint64 => Station) stations; // deviceId → máy
         mapping(uint64 => uint64[]) stationsOf; // branchId → deviceIds
+        // Mức giá + pcId (nối thêm cuối).
+        uint64 planCount;
+        mapping(uint64 => PricePlan) plans;
+        mapping(uint64 => Window[]) planWindows;
+        mapping(uint64 => uint64[]) plansOf; // branchId → planIds
+        mapping(bytes32 => uint64) stationOfPc; // pcId → deviceId
     }
 
     // keccak256(abi.encode(uint256(keccak256("metaplatform.modules.net.catalog")) - 1)) & ~bytes32(uint256(0xff))
@@ -94,7 +101,7 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         uint64[] storage list = $.zonesOf[branchId];
         if (list.length >= MAX_ZONES) revert TooManyZones(branchId);
         zoneId = ++$.zoneCount;
-        $.zones[zoneId] = Zone({branchId: branchId, active: true, pricePerHour: pricePerHour, name: name});
+        $.zones[zoneId] = Zone({branchId: branchId, active: true, pricePerHour: pricePerHour, name: name, planId: 0});
         list.push(zoneId);
         emit ZoneSet(EVENT_VERSION, branchId, zoneId, pricePerHour, true, name, actor);
     }
@@ -111,16 +118,7 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
     function setZoneWindows(uint64 zoneId, Window[] calldata ws) external whenNotPaused {
         Zone storage z = _zone(zoneId);
         address actor = _authorize(z.branchId, PERM_PRICE);
-        if (ws.length > MAX_WINDOWS) revert InvalidWindow();
-        Window[] storage dst = _s().windows[zoneId];
-        while (dst.length != 0) dst.pop();
-        for (uint256 i; i < ws.length; ++i) {
-            Window calldata w = ws[i];
-            if (w.startMin >= 1440 || w.endMin >= 1440 || w.startMin == w.endMin || w.pricePerHour == 0) {
-                revert InvalidWindow();
-            }
-            dst.push(w);
-        }
+        _writeWindows(_s().windows[zoneId], ws);
         emit ZoneWindowsSet(EVENT_VERSION, zoneId, ws, actor);
     }
 
@@ -131,9 +129,56 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         emit ZoneSet(EVENT_VERSION, z.branchId, zoneId, z.pricePerHour, active, z.name, actor);
     }
 
+    // ─── Mức giá ────────────────────────────────────────────────────────
+
+    function createPlan(uint64 branchId, string calldata name, uint128 pricePerHour, Window[] calldata ws)
+        external
+        whenNotPaused
+        returns (uint64 planId)
+    {
+        address actor = _authorize(branchId, PERM_PRICE);
+        _checkName(name);
+        if (pricePerHour == 0) revert InvalidPrice();
+        CatalogStorage storage $ = _s();
+        uint64[] storage list = $.plansOf[branchId];
+        if (list.length >= MAX_PLANS) revert TooManyPlans(branchId);
+        planId = ++$.planCount;
+        $.plans[planId] = PricePlan({branchId: branchId, pricePerHour: pricePerHour, name: name});
+        list.push(planId);
+        _writeWindows($.planWindows[planId], ws);
+        emit PlanSet(EVENT_VERSION, branchId, planId, pricePerHour, name, actor);
+        emit PlanWindowsSet(EVENT_VERSION, planId, ws, actor);
+    }
+
+    function updatePlan(uint64 planId, string calldata name, uint128 pricePerHour, Window[] calldata ws)
+        external
+        whenNotPaused
+    {
+        PricePlan storage p = _plan(planId);
+        address actor = _authorize(p.branchId, PERM_PRICE);
+        _checkName(name);
+        if (pricePerHour == 0) revert InvalidPrice();
+        p.name = name;
+        p.pricePerHour = pricePerHour;
+        _writeWindows(_s().planWindows[planId], ws);
+        emit PlanSet(EVENT_VERSION, p.branchId, planId, pricePerHour, name, actor);
+        emit PlanWindowsSet(EVENT_VERSION, planId, ws, actor);
+    }
+
+    function setZonePlan(uint64 zoneId, uint64 planId) external whenNotPaused {
+        Zone storage z = _zone(zoneId);
+        address actor = _authorize(z.branchId, PERM_PRICE);
+        if (planId != 0) {
+            uint64 planBranch = _plan(planId).branchId;
+            if (planBranch != z.branchId) revert WrongBranch(z.branchId, planBranch);
+        }
+        z.planId = planId;
+        emit ZonePlanSet(EVENT_VERSION, zoneId, planId, actor);
+    }
+
     // ─── Máy ────────────────────────────────────────────────────────────
 
-    function addStation(uint64 deviceId, uint64 zoneId, string calldata label) external whenNotPaused {
+    function addStation(uint64 deviceId, uint64 zoneId, string calldata label, bytes32 pcId) external whenNotPaused {
         Zone storage z = _zone(zoneId);
         address actor = _authorize(z.branchId, PERM_STATIONS);
         if (!z.active) revert ZoneInactive(zoneId);
@@ -151,10 +196,18 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
             inUse: false,
             label: label,
             addedAt: uint64(block.timestamp),
-            stateAt: 0
+            stateAt: 0,
+            pcId: 0
         });
         list.push(deviceId);
         emit StationSet(EVENT_VERSION, z.branchId, deviceId, zoneId, StationState.Idle, label, actor);
+        if (pcId != 0) _setPc(deviceId, pcId, actor);
+    }
+
+    function setStationPc(uint64 deviceId, bytes32 pcId) external whenNotPaused {
+        Station storage st = _station(deviceId);
+        address actor = _authorize(_s().zones[st.zoneId].branchId, PERM_STATIONS);
+        _setPc(deviceId, pcId, actor);
     }
 
     function moveStation(uint64 deviceId, uint64 zoneId) external whenNotPaused {
@@ -225,6 +278,22 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         return _s().zonesOf[branchId];
     }
 
+    function getPlan(uint64 planId) external view returns (PricePlan memory) {
+        return _s().plans[planId];
+    }
+
+    function planWindowsOf(uint64 planId) external view returns (Window[] memory) {
+        return _s().planWindows[planId];
+    }
+
+    function plansOf(uint64 branchId) external view returns (uint64[] memory) {
+        return _s().plansOf[branchId];
+    }
+
+    function stationOfPc(bytes32 pcId) external view returns (uint64) {
+        return _s().stationOfPc[pcId];
+    }
+
     function getStation(uint64 deviceId) external view returns (Station memory) {
         return _s().stations[deviceId];
     }
@@ -259,7 +328,12 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         // casting to 'uint256' is safe because local >= 0 for any timestamp after 1970-01-02
         // forge-lint: disable-next-line(unsafe-typecast)
         uint256 minute = (uint256(local) % 1 days) / 60;
+        uint128 base = z.pricePerHour;
         Window[] storage ws = $.windows[zoneId];
+        if (z.planId != 0) {
+            base = $.plans[z.planId].pricePerHour;
+            ws = $.planWindows[z.planId];
+        }
         for (uint256 i; i < ws.length; ++i) {
             Window storage w = ws[i];
             bool inside = w.startMin < w.endMin
@@ -267,7 +341,7 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
                 : (minute >= w.startMin || minute < w.endMin);
             if (inside) return w.pricePerHour;
         }
-        return z.pricePerHour;
+        return base;
     }
 
     // ─── Nội bộ ─────────────────────────────────────────────────────────
@@ -278,6 +352,39 @@ contract NetCatalog is PlatformAccessed, INetCatalog {
         $.branches.requireWritable(branchId, SERVICE_BIT);
         actor = $.delegate.resolve($.branches.getBranch(branchId).agentId, msg.sender);
         $.permission.requirePermission(branchId, actor, MODULE_ID, perm);
+    }
+
+    /// @dev Thay toàn bộ khung giá (tối đa 4; khung trước khớp trước).
+    function _writeWindows(Window[] storage dst, Window[] calldata ws) private {
+        if (ws.length > MAX_WINDOWS) revert InvalidWindow();
+        while (dst.length != 0) dst.pop();
+        for (uint256 i; i < ws.length; ++i) {
+            Window calldata w = ws[i];
+            if (w.startMin >= 1440 || w.endMin >= 1440 || w.startMin == w.endMin || w.pricePerHour == 0) {
+                revert InvalidWindow();
+            }
+            dst.push(w);
+        }
+    }
+
+    /// @dev Gắn / đổi / gỡ pcId của máy; pcId ≠ 0 phải chưa thuộc máy khác.
+    function _setPc(uint64 deviceId, bytes32 pcId, address actor) private {
+        CatalogStorage storage $ = _s();
+        Station storage st = $.stations[deviceId];
+        if (pcId != 0) {
+            uint64 owner = $.stationOfPc[pcId];
+            if (owner != 0 && owner != deviceId) revert PcIdTaken(pcId, owner);
+            $.stationOfPc[pcId] = deviceId;
+        }
+        bytes32 old = st.pcId;
+        if (old != 0 && old != pcId) delete $.stationOfPc[old];
+        st.pcId = pcId;
+        emit StationPcSet(EVENT_VERSION, deviceId, pcId, actor);
+    }
+
+    function _plan(uint64 planId) private view returns (PricePlan storage p) {
+        p = _s().plans[planId];
+        if (p.branchId == 0) revert UnknownPlan(planId);
     }
 
     function _zone(uint64 zoneId) private view returns (Zone storage z) {

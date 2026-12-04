@@ -157,8 +157,8 @@ contract NetSessionsInvariantTest is NetFixture {
         (uint64 dev3, address vip1) = _device(b1, "vip1");
         vm.startPrank(branchManager);
         uint64 vip = catalog.createZone(b1, "VIP", MAX_PRICE);
-        catalog.addStation(dev2, zoneStd, "STD-02");
-        catalog.addStation(dev3, vip, "VIP-01");
+        catalog.addStation(dev2, zoneStd, "STD-02", bytes32(0));
+        catalog.addStation(dev3, vip, "VIP-01", bytes32(0));
         vm.stopPrank();
 
         address c1 = makeAddr("cus1");

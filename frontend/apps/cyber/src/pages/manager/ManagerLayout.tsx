@@ -1,7 +1,8 @@
-import { Bell, ChevronDown, ClipboardCheck, Crown, LayoutDashboard, ListOrdered, MessageCircle, Monitor, Settings, Store, Tags, Users, Utensils, Wallet, Wrench } from 'lucide-react'
+import { Bell, ChevronDown, ClipboardCheck, Cpu, Crown, LayoutDashboard, ListOrdered, MessageCircle, Monitor, Settings, Store, Tags, Users, Utensils, Wallet, Wrench } from 'lucide-react'
 import { createContext, use, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { formatVnd } from '../../data/format'
+import { GateChip, useGate } from '../../chain/RoleGate'
 import { useManagerScope } from '../../data/hooks'
 import { useCyber } from '../../data/store'
 import type { Branch } from '../../data/types'
@@ -29,6 +30,10 @@ function buildNav(b: { topups: number; orders: number; maintenance: number }): N
       { to: '/manager/pricing', label: 'Bảng giá', icon: Tags },
       { to: '/manager/maintenance', label: 'Bảo trì', icon: Wrench, badge: b.maintenance || undefined },
     ],
+  },
+  {
+    title: 'NET on-chain',
+    items: [{ to: '/manager/net', label: 'Giá, khu & máy', icon: Cpu }],
   },
   ]
 }
@@ -62,6 +67,7 @@ export function ManagerLayout() {
   const { branches, shift, shiftRevenue } = useManagerScope()
   const [branchId, setBranchId] = useState(branches[0]!.id)
   const { state } = useCyber()
+  const gate = useGate()
   const nav = buildNav({
     topups: state.requests.filter((r) => (r.branchId ?? 'q1') === branchId && r.kind === 'topup').length + state.closeouts.filter((c) => c.branchId === branchId && c.status === 'pending').length,
     orders: state.orders.filter((o) => o.branchId === branchId && o.status === 'placed').length,
@@ -73,8 +79,14 @@ export function ManagerLayout() {
         nav={nav}
         topbar={
           <>
-            <UserChip name="Minh Trí" tag="MANAGER" subtitle={`Quản lý ${branches.length} chi nhánh`} gradient="linear-gradient(135deg,#60a5fa,#22d3ee)" />
-            <BranchSwitcher branches={branches} value={branchId} onChange={setBranchId} />
+            {gate ? (
+              <GateChip />
+            ) : (
+              <>
+                <UserChip name="Minh Trí" tag="MANAGER" subtitle={`Quản lý ${branches.length} chi nhánh`} gradient="linear-gradient(135deg,#60a5fa,#22d3ee)" />
+                <BranchSwitcher branches={branches} value={branchId} onChange={setBranchId} />
+              </>
+            )}
             <InfoPill
               items={[
                 { value: <span className="font-normal text-ink-muted">{shift.name} {shift.window}</span> },

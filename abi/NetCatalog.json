@@ -45,6 +45,19 @@
   },
   {
     "type": "function",
+    "name": "MAX_PLANS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_STATIONS",
     "inputs": [],
     "outputs": [
@@ -178,9 +191,65 @@
         "name": "label",
         "type": "string",
         "internalType": "string"
+      },
+      {
+        "name": "pcId",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "createPlan",
+    "inputs": [
+      {
+        "name": "branchId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "pricePerHour",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "ws",
+        "type": "tuple[]",
+        "internalType": "struct INetCatalog.Window[]",
+        "components": [
+          {
+            "name": "startMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "endMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "pricePerHour",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
     "stateMutability": "nonpayable"
   },
   {
@@ -211,6 +280,42 @@
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "getPlan",
+    "inputs": [
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple",
+        "internalType": "struct INetCatalog.PricePlan",
+        "components": [
+          {
+            "name": "branchId",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "pricePerHour",
+            "type": "uint128",
+            "internalType": "uint128"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "internalType": "string"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -257,6 +362,11 @@
             "name": "stateAt",
             "type": "uint64",
             "internalType": "uint64"
+          },
+          {
+            "name": "pcId",
+            "type": "bytes32",
+            "internalType": "bytes32"
           }
         ]
       }
@@ -298,6 +408,11 @@
             "name": "name",
             "type": "string",
             "internalType": "string"
+          },
+          {
+            "name": "planId",
+            "type": "uint64",
+            "internalType": "uint64"
           }
         ]
       }
@@ -354,6 +469,61 @@
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "planWindowsOf",
+    "inputs": [
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct INetCatalog.Window[]",
+        "components": [
+          {
+            "name": "startMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "endMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "pricePerHour",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "plansOf",
+    "inputs": [
+      {
+        "name": "branchId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64[]",
+        "internalType": "uint64[]"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -451,6 +621,24 @@
   },
   {
     "type": "function",
+    "name": "setStationPc",
+    "inputs": [
+      {
+        "name": "deviceId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "pcId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "setStationState",
     "inputs": [
       {
@@ -480,6 +668,24 @@
         "name": "active",
         "type": "bool",
         "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setZonePlan",
+    "inputs": [
+      {
+        "name": "zoneId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [],
@@ -574,6 +780,25 @@
   },
   {
     "type": "function",
+    "name": "stationOfPc",
+    "inputs": [
+      {
+        "name": "pcId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "stationsOf",
     "inputs": [
       {
@@ -600,6 +825,51 @@
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "updatePlan",
+    "inputs": [
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "pricePerHour",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "ws",
+        "type": "tuple[]",
+        "internalType": "struct INetCatalog.Window[]",
+        "components": [
+          {
+            "name": "startMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "endMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "pricePerHour",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -689,6 +959,97 @@
   },
   {
     "type": "event",
+    "name": "PlanSet",
+    "inputs": [
+      {
+        "name": "version",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "branchId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "planId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "pricePerHour",
+        "type": "uint128",
+        "indexed": false,
+        "internalType": "uint128"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PlanWindowsSet",
+    "inputs": [
+      {
+        "name": "version",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "planId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "windows",
+        "type": "tuple[]",
+        "indexed": false,
+        "internalType": "struct INetCatalog.Window[]",
+        "components": [
+          {
+            "name": "startMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "endMin",
+            "type": "uint16",
+            "internalType": "uint16"
+          },
+          {
+            "name": "pricePerHour",
+            "type": "uint128",
+            "internalType": "uint128"
+          }
+        ]
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "SessionsSet",
     "inputs": [
       {
@@ -727,6 +1088,37 @@
         "type": "bool",
         "indexed": false,
         "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StationPcSet",
+    "inputs": [
+      {
+        "name": "version",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "deviceId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "pcId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
       }
     ],
     "anonymous": false
@@ -788,6 +1180,37 @@
         "name": "implementation",
         "type": "address",
         "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ZonePlanSet",
+    "inputs": [
+      {
+        "name": "version",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "zoneId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "planId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": false,
         "internalType": "address"
       }
     ],
@@ -998,6 +1421,22 @@
   },
   {
     "type": "error",
+    "name": "PcIdTaken",
+    "inputs": [
+      {
+        "name": "pcId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "deviceId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "StationExists",
     "inputs": [
       {
@@ -1013,6 +1452,17 @@
     "inputs": [
       {
         "name": "deviceId",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TooManyPlans",
+    "inputs": [
+      {
+        "name": "branchId",
         "type": "uint64",
         "internalType": "uint64"
       }
@@ -1053,6 +1503,17 @@
         "name": "slot",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "UnknownPlan",
+    "inputs": [
+      {
+        "name": "planId",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ]
   },

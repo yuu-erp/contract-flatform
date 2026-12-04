@@ -81,28 +81,112 @@ contract NetCatalogTest is NetFixture {
         assertEq(uint8(catalog.getStation(dev1).state), uint8(INetCatalog.StationState.Maintenance));
     }
 
+    // ─── Mức giá ────────────────────────────────────────────────────────
+
+    function test_plan_assignToZone_overridesZonePrice() public {
+        INetCatalog.Window[] memory ws = new INetCatalog.Window[](1);
+        ws[0] = _window(22 * 60, 6 * 60, 6000); // đêm
+        vm.startPrank(branchManager);
+        uint64 plan = catalog.createPlan(b1, "Gia dem", 9000, ws);
+        catalog.setZonePlan(zoneStd, plan);
+        vm.stopPrank();
+
+        assertEq(catalog.plansOf(b1).length, 1);
+        INetCatalog.PricePlan memory p = catalog.getPlan(plan);
+        assertEq(p.branchId, b1);
+        assertEq(p.pricePerHour, 9000);
+        assertEq(catalog.planWindowsOf(plan).length, 1);
+        assertEq(catalog.getZone(zoneStd).planId, plan);
+        assertEq(catalog.priceAt(dev1, _at(0, 12, 0)), 9000);
+        assertEq(catalog.priceAt(dev1, _at(0, 23, 0)), 6000);
+
+        // sửa mức giá: mọi khu gắn mức đó đổi theo
+        vm.prank(branchManager);
+        catalog.updatePlan(plan, "Gia dem 2", 9500, new INetCatalog.Window[](0));
+        assertEq(catalog.priceAt(dev1, _at(0, 23, 0)), 9500);
+
+        // bỏ gắn: về giá riêng của khu
+        vm.prank(branchManager);
+        catalog.setZonePlan(zoneStd, 0);
+        assertEq(catalog.priceAt(dev1, _at(0, 23, 0)), 10_000);
+    }
+
+    function test_plan_rules() public {
+        INetCatalog.Window[] memory none = new INetCatalog.Window[](0);
+        vm.startPrank(branchManager);
+        vm.expectRevert(INetCatalog.InvalidPrice.selector);
+        catalog.createPlan(b1, "X", 0, none);
+        vm.expectRevert(INetCatalog.InvalidName.selector);
+        catalog.createPlan(b1, "", 1000, none);
+        vm.expectRevert(abi.encodeWithSelector(INetCatalog.UnknownPlan.selector, uint64(77)));
+        catalog.setZonePlan(zoneStd, 77);
+        for (uint256 i; i < 16; ++i) {
+            catalog.createPlan(b1, "P", 1000, none);
+        }
+        vm.expectRevert(abi.encodeWithSelector(INetCatalog.TooManyPlans.selector, b1));
+        catalog.createPlan(b1, "P", 1000, none);
+        vm.stopPrank();
+
+        // mức giá chi nhánh khác không gắn được
+        vm.prank(agentOwner);
+        uint64 other = catalog.createPlan(b2, "B2", 1000, none);
+        vm.prank(branchManager);
+        vm.expectRevert(abi.encodeWithSelector(INetCatalog.WrongBranch.selector, b1, b2));
+        catalog.setZonePlan(zoneStd, other);
+
+        // nhân viên không có quyền giá (bit 6)
+        vm.prank(staff);
+        vm.expectRevert();
+        catalog.createPlan(b1, "S", 1000, none);
+    }
+
+    // ─── pcId ───────────────────────────────────────────────────────────
+
+    function test_pcId_uniqueAndReplace() public {
+        bytes32 mac1 = bytes32(uint256(0x001122334455));
+        bytes32 mac2 = bytes32(uint256(0x66778899aabb));
+        (uint64 d2,) = _device(b1, "pc2");
+        vm.startPrank(branchManager);
+        catalog.addStation(d2, zoneStd, "STD-02", mac1);
+        assertEq(catalog.stationOfPc(mac1), d2);
+        assertEq(catalog.getStation(d2).pcId, mac1);
+
+        vm.expectRevert(abi.encodeWithSelector(INetCatalog.PcIdTaken.selector, mac1, d2));
+        catalog.setStationPc(dev1, mac1);
+
+        catalog.setStationPc(d2, mac2); // thay card mạng
+        assertEq(catalog.stationOfPc(mac1), 0);
+        assertEq(catalog.stationOfPc(mac2), d2);
+        catalog.setStationPc(dev1, mac1); // pcId cũ dùng lại được
+        assertEq(catalog.stationOfPc(mac1), dev1);
+        catalog.setStationPc(d2, bytes32(0)); // gỡ
+        assertEq(catalog.stationOfPc(mac2), 0);
+        assertEq(catalog.getStation(d2).pcId, bytes32(0));
+        vm.stopPrank();
+    }
+
     // ─── Máy ────────────────────────────────────────────────────────────
 
     function test_addStation_rules() public {
         vm.startPrank(branchManager);
         vm.expectRevert(abi.encodeWithSelector(INetCatalog.StationExists.selector, dev1));
-        catalog.addStation(dev1, zoneStd, "X");
+        catalog.addStation(dev1, zoneStd, "X", bytes32(0));
         vm.expectRevert(abi.encodeWithSelector(INetCatalog.InvalidDevice.selector, uint64(999)));
-        catalog.addStation(999, zoneStd, "X");
+        catalog.addStation(999, zoneStd, "X", bytes32(0));
         vm.stopPrank();
 
         // máy của chi nhánh khác
         (uint64 dB2,) = _device(b2, "b2pc");
         vm.prank(branchManager);
         vm.expectRevert(abi.encodeWithSelector(INetCatalog.WrongBranch.selector, b1, b2));
-        catalog.addStation(dB2, zoneStd, "X");
+        catalog.addStation(dB2, zoneStd, "X", bytes32(0));
 
         // thiết bị của module khác (IQR, màn bếp)
         vm.prank(branchManager);
         uint64 kds = resource.registerDevice(b1, 2, makeAddr("kds"), "KDS-1");
         vm.prank(branchManager);
         vm.expectRevert(abi.encodeWithSelector(INetCatalog.InvalidDevice.selector, kds));
-        catalog.addStation(kds, zoneStd, "X");
+        catalog.addStation(kds, zoneStd, "X", bytes32(0));
     }
 
     function test_stateTransitions() public {

@@ -76,7 +76,7 @@ contract NetFlowTest is NetFixture {
         (uint64 devTx, address pcTx) = _device(b2, "tx-01");
         vm.startPrank(agentOwner);
         uint64 zoneTx = catalog.createZone(b2, "Standard", 10_000);
-        catalog.addStation(devTx, zoneTx, "TX-01");
+        catalog.addStation(devTx, zoneTx, "TX-01", bytes32(0));
         net.startByStaff(devTx, teo);
         vm.stopPrank();
         for (uint256 i; i < 6; ++i) {

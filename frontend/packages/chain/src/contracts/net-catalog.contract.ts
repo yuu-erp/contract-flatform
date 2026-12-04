@@ -9,14 +9,24 @@ export class NetCatalogContract extends MtnContract {
     super({ from, to })
   }
 
-  public async addStation(deviceId: unknown, zoneId: unknown, label: unknown): Promise<unknown> {
+  public async addStation(deviceId: unknown, zoneId: unknown, label: unknown, pcId: unknown): Promise<unknown> {
     const result = await this.sendTransaction({
       functionName: netCatalogABI.addStation.name,
       abiData: netCatalogABI.addStation,
-      inputData: { deviceId, zoneId, label },
+      inputData: { deviceId, zoneId, label, pcId },
       feeType: 'sc',
     })
     return unwrapValue(result)
+  }
+
+  public async createPlan(branchId: unknown, name: unknown, pricePerHour: unknown, ws: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.createPlan.name,
+      abiData: netCatalogABI.createPlan,
+      inputData: { branchId, name, pricePerHour, ws },
+      feeType: 'sc',
+    })
+    return unwrapNamed(result, 'planId')
   }
 
   public async createZone(branchId: unknown, name: unknown, pricePerHour: unknown): Promise<unknown> {
@@ -27,6 +37,16 @@ export class NetCatalogContract extends MtnContract {
       feeType: 'sc',
     })
     return unwrapNamed(result, 'zoneId')
+  }
+
+  public async getPlan(planId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.getPlan.name,
+      abiData: netCatalogABI.getPlan,
+      inputData: { planId },
+      feeType: 'read',
+    })
+    return unwrapValue(result)
   }
 
   public async getStation(deviceId: unknown): Promise<unknown> {
@@ -55,6 +75,26 @@ export class NetCatalogContract extends MtnContract {
       abiData: netCatalogABI.moveStation,
       inputData: { deviceId, zoneId },
       feeType: 'sc',
+    })
+    return unwrapValue(result)
+  }
+
+  public async planWindowsOf(planId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.planWindowsOf.name,
+      abiData: netCatalogABI.planWindowsOf,
+      inputData: { planId },
+      feeType: 'read',
+    })
+    return unwrapValue(result)
+  }
+
+  public async plansOf(branchId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.plansOf.name,
+      abiData: netCatalogABI.plansOf,
+      inputData: { branchId },
+      feeType: 'read',
     })
     return unwrapValue(result)
   }
@@ -109,6 +149,16 @@ export class NetCatalogContract extends MtnContract {
     return unwrapValue(result)
   }
 
+  public async setStationPc(deviceId: unknown, pcId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.setStationPc.name,
+      abiData: netCatalogABI.setStationPc,
+      inputData: { deviceId, pcId },
+      feeType: 'sc',
+    })
+    return unwrapValue(result)
+  }
+
   public async setStationState(deviceId: unknown, state: unknown): Promise<unknown> {
     const result = await this.sendTransaction({
       functionName: netCatalogABI.setStationState.name,
@@ -124,6 +174,16 @@ export class NetCatalogContract extends MtnContract {
       functionName: netCatalogABI.setZoneActive.name,
       abiData: netCatalogABI.setZoneActive,
       inputData: { zoneId, active },
+      feeType: 'sc',
+    })
+    return unwrapValue(result)
+  }
+
+  public async setZonePlan(zoneId: unknown, planId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.setZonePlan.name,
+      abiData: netCatalogABI.setZonePlan,
+      inputData: { zoneId, planId },
       feeType: 'sc',
     })
     return unwrapValue(result)
@@ -159,6 +219,16 @@ export class NetCatalogContract extends MtnContract {
     return unwrapValue(result)
   }
 
+  public async stationOfPc(pcId: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.stationOfPc.name,
+      abiData: netCatalogABI.stationOfPc,
+      inputData: { pcId },
+      feeType: 'read',
+    })
+    return unwrapValue(result)
+  }
+
   public async stationsOf(branchId: unknown, offset: unknown, limit: unknown): Promise<unknown> {
     const result = await this.sendTransaction({
       functionName: netCatalogABI.stationsOf.name,
@@ -167,6 +237,16 @@ export class NetCatalogContract extends MtnContract {
       feeType: 'read',
     })
     return unwrapNamed(result, 'out')
+  }
+
+  public async updatePlan(planId: unknown, name: unknown, pricePerHour: unknown, ws: unknown): Promise<unknown> {
+    const result = await this.sendTransaction({
+      functionName: netCatalogABI.updatePlan.name,
+      abiData: netCatalogABI.updatePlan,
+      inputData: { planId, name, pricePerHour, ws },
+      feeType: 'sc',
+    })
+    return unwrapValue(result)
   }
 
   public async windowsOf(zoneId: unknown): Promise<unknown> {

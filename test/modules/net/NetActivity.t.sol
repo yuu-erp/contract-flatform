@@ -190,7 +190,7 @@ contract NetActivityTest is NetFixture {
 
         (uint64 dev2, address pc2) = _device(b1, "PC-02");
         vm.prank(branchManager);
-        catalog.addStation(dev2, zoneStd, "STD-02");
+        catalog.addStation(dev2, zoneStd, "STD-02", bytes32(0));
         vm.prank(pc2);
         vm.expectRevert(abi.encodeWithSelector(INetActivity.NotStationOf.selector, dev1, pc2));
         activity.ping(dev1);

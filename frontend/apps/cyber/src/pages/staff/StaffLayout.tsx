@@ -6,6 +6,7 @@ import { useCustomerRequests } from '../../data/hooks'
 import { STAFF_ACTOR, STAFF_BRANCH, useCyber } from '../../data/store'
 import { DashboardLayout } from '../../layout/DashboardLayout'
 import { IconCluster, InfoPill, Kbd, SearchInput, UserChip, type NavSection } from '../../ui'
+import { GateChip, useGate } from '../../chain/RoleGate'
 
 /** Nhân viên quầy demo: chi nhánh, người thao tác, ca. Chỉ thao tác được khi đang trong ca (quyền theo vị trí trong ca). */
 export function useStaff() {
@@ -31,17 +32,22 @@ export function StaffLayout() {
       ],
     },
   ]
+  const gate = useGate()
   return (
     <DashboardLayout
       nav={nav}
       topbar={
         <>
-          <UserChip
-            name="Bảo Anh"
-            tag="STAFF"
-            subtitle={`Cyber Quận 1 · ${onDuty ? duty.shiftName.toLowerCase() : 'ngoài ca'}`}
-            gradient="linear-gradient(135deg,#4ade80,#16a34a)"
-          />
+          {gate ? (
+            <GateChip />
+          ) : (
+            <UserChip
+              name="Bảo Anh"
+              tag="STAFF"
+              subtitle={`Cyber Quận 1 · ${onDuty ? duty.shiftName.toLowerCase() : 'ngoài ca'}`}
+              gradient="linear-gradient(135deg,#4ade80,#16a34a)"
+            />
+          )}
           <SearchInput
             value={q}
             onChange={setQ}

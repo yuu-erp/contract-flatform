@@ -70,5 +70,35 @@
   9,
   0,
   "mapping(uint64 => uint64[])"
+ ],
+ [
+  "s.planCount",
+  10,
+  0,
+  "uint64"
+ ],
+ [
+  "s.plans",
+  11,
+  0,
+  "mapping(uint64 => struct INetCatalog.PricePlan)"
+ ],
+ [
+  "s.planWindows",
+  12,
+  0,
+  "mapping(uint64 => struct INetCatalog.Window[])"
+ ],
+ [
+  "s.plansOf",
+  13,
+  0,
+  "mapping(uint64 => uint64[])"
+ ],
+ [
+  "s.stationOfPc",
+  14,
+  0,
+  "mapping(bytes32 => uint64)"
  ]
 ]

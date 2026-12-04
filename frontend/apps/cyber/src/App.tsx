@@ -1,4 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ChainRoot } from './chain/ChainRoot'
+import { RoleGate } from './chain/RoleGate'
 import { CyberStoreProvider } from './data/store'
 import { ComingSoon } from './pages/ComingSoon'
 import { FoodView } from './pages/player/FoodView'
@@ -9,6 +11,7 @@ import { TopUpView } from './pages/player/TopUpView'
 import { VouchersView } from './pages/player/VouchersView'
 import { ManagerFloor } from './pages/manager/ManagerFloor'
 import { ManagerLayout } from './pages/manager/ManagerLayout'
+import { ManagerNetSetup } from './pages/manager/ManagerNetSetup'
 import {
   ManagerMaintenance,
   ManagerMembers,
@@ -36,7 +39,7 @@ import { StaffDesk } from './pages/staff/StaffDesk'
 import { StaffLayout } from './pages/staff/StaffLayout'
 import { StaffMembers, StaffOrders, StaffRequests, StaffShift, StaffTopup } from './pages/staff/StaffPages'
 
-/** Toàn bộ tuyến. Kho demo nằm trong đây để mỗi lần render (mỗi test) có kho mới; đổi vai trò giữ nguyên kho. */
+/** Toàn bộ tuyến. Manager / Staff qua cổng ví (`RoleGate`) khi có `ChainRoot`. Kho demo nằm trong đây để mỗi lần render (mỗi test) có kho mới; đổi vai trò giữ nguyên kho. */
 export function AppRoutes() {
   return (
     <CyberStoreProvider>
@@ -55,7 +58,14 @@ export function AppRoutes() {
           <Route path="audit" element={<OwnerAudit />} />
           <Route path="*" element={<ComingSoon title="Màn Owner" />} />
         </Route>
-        <Route path="manager" element={<ManagerLayout />}>
+        <Route
+          path="manager"
+          element={
+            <RoleGate need="manager">
+              <ManagerLayout />
+            </RoleGate>
+          }
+        >
           <Route index element={<ManagerFloor />} />
           <Route path="overview" element={<ManagerOverview />} />
           <Route path="sessions" element={<ManagerSessions />} />
@@ -66,9 +76,17 @@ export function AppRoutes() {
           <Route path="orders" element={<ManagerOrders />} />
           <Route path="pricing" element={<ManagerPricing />} />
           <Route path="maintenance" element={<ManagerMaintenance />} />
+          <Route path="net" element={<ManagerNetSetup />} />
           <Route path="*" element={<ComingSoon title="Màn Manager" />} />
         </Route>
-        <Route path="staff" element={<StaffLayout />}>
+        <Route
+          path="staff"
+          element={
+            <RoleGate need="staff">
+              <StaffLayout />
+            </RoleGate>
+          }
+        >
           <Route index element={<StaffDesk />} />
           <Route path="requests" element={<StaffRequests />} />
           <Route path="topup" element={<StaffTopup />} />
@@ -95,8 +113,10 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <HashRouter>
-      <AppRoutes />
-    </HashRouter>
+    <ChainRoot>
+      <HashRouter>
+        <AppRoutes />
+      </HashRouter>
+    </ChainRoot>
   )
 }

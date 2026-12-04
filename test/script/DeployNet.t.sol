@@ -58,7 +58,7 @@ contract DeployNetTest is PlatformFixture {
         sales.setAgentPaymentMethods(a, 15);
         uint64 dev = resource.registerDevice(b, 1, pc, "PC-01");
         uint64 zone = catalog.createZone(b, "Standard", 6000);
-        catalog.addStation(dev, zone, "STD-01");
+        catalog.addStation(dev, zone, "STD-01", bytes32(0));
         desk.registerCustomer(
             b,
             khach,

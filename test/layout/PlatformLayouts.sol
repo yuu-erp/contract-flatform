@@ -153,6 +153,7 @@ contract NetCatalogRowsLayout {
     INetCatalog.Zone internal zoneRow;
     INetCatalog.Window internal windowRow;
     INetCatalog.Station internal stationRow;
+    INetCatalog.PricePlan internal planRow;
 }
 
 contract NetSessionsLayout {

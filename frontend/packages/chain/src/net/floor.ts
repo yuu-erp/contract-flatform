@@ -18,7 +18,14 @@ export type NetFloorReader = {
 
 export type StationState = 'idle' | 'reserved' | 'maintenance' | 'retired'
 
-export type FloorZone = { id: number; name: string; pricePerHour: number; active: boolean }
+export type FloorZone = {
+  id: number
+  name: string
+  pricePerHour: number
+  active: boolean
+  /** Mức giá gắn cho khu (0 = dùng giá riêng của khu). */
+  planId: number
+}
 
 export type FloorSession = {
   id: number
@@ -42,13 +49,15 @@ export type FloorStation = {
   addedAt: number
   /** Unix giây lần đổi trạng thái gần nhất (0 = chưa đổi từ khi thêm). */
   stateAt: number
+  /** Định danh phần cứng (MAC → bytes32, xem `macToPcId`); `0x00…0` = chưa gắn. */
+  pcId: string
   session?: FloorSession
 }
 
 export type BranchFloor = { zones: FloorZone[]; stations: FloorStation[] }
 
-const ZONE_FIELDS = ['branchId', 'active', 'pricePerHour', 'name'] as const
-const STATION_FIELDS = ['zoneId', 'state', 'inUse', 'label', 'addedAt', 'stateAt'] as const
+const ZONE_FIELDS = ['branchId', 'active', 'pricePerHour', 'name', 'planId'] as const
+const STATION_FIELDS = ['zoneId', 'state', 'inUse', 'label', 'addedAt', 'stateAt', 'pcId'] as const
 const SESSION_FIELDS = [
   'deviceId',
   'branchId',
@@ -74,7 +83,13 @@ function asIds(value: unknown): number[] {
 
 export function toFloorZone(id: number, raw: unknown): FloorZone {
   const z = asRecord(raw, ZONE_FIELDS)
-  return { id, name: asString(z.name), pricePerHour: asNumber(z.pricePerHour), active: asBool(z.active) }
+  return {
+    id,
+    name: asString(z.name),
+    pricePerHour: asNumber(z.pricePerHour),
+    active: asBool(z.active),
+    planId: asNumber(z.planId),
+  }
 }
 
 export function toFloorSession(id: number, raw: unknown): FloorSession {
@@ -100,7 +115,14 @@ export function toFloorStation(deviceId: number, raw: unknown): Omit<FloorStatio
     inUse: asBool(s.inUse),
     addedAt: asNumber(s.addedAt),
     stateAt: asNumber(s.stateAt),
+    pcId: asPcId(s.pcId),
   }
+}
+
+/** bytes32 từ SDK (chuỗi hex hoặc rỗng) → `0x` + 64 hex chữ thường. */
+function asPcId(value: unknown): string {
+  const raw = asString(value).toLowerCase().replace(/^0x/, '')
+  return '0x' + (/^[0-9a-f]*$/.test(raw) ? raw : '').padStart(64, '0').slice(-64)
 }
 
 /** Khu + máy (phân trang) + phiên của máy đang có khách. */

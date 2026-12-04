@@ -110,7 +110,7 @@ contract NetSessionsTest is NetFixture {
         _play(pc1, dev1);
         (uint64 dev2, address pc2) = _device(b1, "pc2");
         vm.prank(branchManager);
-        catalog.addStation(dev2, zoneStd, "STD-02");
+        catalog.addStation(dev2, zoneStd, "STD-02", bytes32(0));
         uint256 deadline = block.timestamp + 5 minutes;
         bytes memory sig = _playSig(teoKey, dev2, teo, deadline);
         uint64 busy = _sid();
@@ -280,7 +280,7 @@ contract NetSessionsTest is NetFixture {
         vm.stopPrank();
         (uint64 dev2, address pc2) = _device(b1, "vip1");
         vm.prank(branchManager);
-        catalog.addStation(dev2, vip, "VIP-01");
+        catalog.addStation(dev2, vip, "VIP-01", bytes32(0));
 
         vm.warp(block.timestamp + 2 minutes);
         vm.prank(branchManager);
