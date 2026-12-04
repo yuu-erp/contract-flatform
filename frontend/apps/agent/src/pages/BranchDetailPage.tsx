@@ -1,12 +1,10 @@
-import { useAgent, useBranch, useContracts, useMembers } from '@meta-platform/chain'
+import { useAgent, useBranch, useContracts } from '@meta-platform/chain'
 import type { AgentAccess } from '@meta-platform/chain'
 import {
-  Address,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  DataTable,
   EmptyState,
   PageLoader,
   StatusBadge,
@@ -20,6 +18,7 @@ import { Link, useOutletContext, useParams, useSearchParams } from 'react-router
 import { CopyManagerLinkButton } from '../components/CopyManagerLinkButton'
 import { DetailTabs, type DetailTab } from '../components/DetailTabs'
 import { withDomain } from '../lib/read-domain'
+import { StaffBranchPanel } from './StaffPage'
 
 const TABS: DetailTab[] = [
   { id: 'overview', label: 'Tổng quan' },
@@ -102,7 +101,7 @@ export function BranchDetailPage() {
       {tab === 'info' && (
         <BranchInfoReadonly domain={profileRec.domain} profile={profile} branchId={view.id} agentId={view.agentId} />
       )}
-      {tab === 'members' && <BranchMembersReadonly branchId={branchId} />}
+      {tab === 'members' && <StaffBranchPanel agentId={view.agentId} branchId={branchId} viewerKind="owner" />}
       {tab === 'sales' && (
         <BranchSalesSettingsReadonly agentId={view.agentId} branchId={branchId} branchName={profile.name} />
       )}
@@ -158,39 +157,6 @@ function BranchInfoReadonly({
             <dd>{profile.note || '—'}</dd>
           </div>
         </dl>
-      </CardContent>
-    </Card>
-  )
-}
-
-function BranchMembersReadonly({ branchId }: { branchId: number }) {
-  const members = useMembers(branchId, 0)
-  const columns = [
-    {
-      key: 'account',
-      header: 'Ví',
-      render: (r: { account: string }) => <Address value={r.account} />,
-    },
-    { key: 'role', header: 'Vai trò', render: (r: { role: number }) => String(r.role) },
-  ]
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Thành viên</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <DataTable
-          columns={columns}
-          rows={members.data ?? []}
-          loading={members.isLoading}
-          error={members.error?.message}
-          onRetry={() => members.refetch()}
-          emptyTitle="Chưa có thành viên"
-          page={0}
-          pageSize={50}
-          total={members.data?.length ?? 0}
-          onPageChange={() => {}}
-        />
       </CardContent>
     </Card>
   )
