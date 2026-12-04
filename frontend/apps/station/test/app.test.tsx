@@ -58,11 +58,19 @@ describe('máy trạm', () => {
     expect(screen.getByText('Tèo')).toBeTruthy()
   })
 
-  it('bản chain: số dư lấy từ Ledger; số dư 0 thì không mở phiên', async () => {
-    const member = { account: '0x1', username: 'moi', displayName: 'Khách mới', status: 'active' as const, createdAt: 0, registeredBranch: 1 }
-    const login = { simulated: false, withPassword: async () => member, withOtp: async () => member }
+  it('bản chain: ví ẩn mở phiên, số dư lấy từ Ledger; số dư 0 thì không vào được và thu hồi phiên', async () => {
+    const member = { account: '0x1', username: 'moi', displayName: 'Khách mới', phone: '', status: 'active' as const, createdAt: 0, registeredBranch: 1 }
+    const calls: string[] = []
+    const session = {
+      simulated: false,
+      delegate: '0xc1',
+      loginWithPassword: async () => (calls.push('open'), { member, mustChangePassword: false }),
+      loginWithOtp: async () => ({ member, mustChangePassword: false }),
+      changePassword: async () => undefined,
+      logout: async () => void calls.push('revoke'),
+    }
     let balance = 0n
-    const auth = Promise.resolve(createChainAuth('net-q1 · CN #1', login, async () => balance))
+    const auth = Promise.resolve(createChainAuth('net-q1 · CN #1', session, async () => balance))
     render(<App machine={loadMachine('?mac=001122334455', memoryStore(), () => ({}))} config={DEFAULT_CONFIG} auth={auth} />)
     expect(await screen.findByText(/net-q1 · CN #1/)).toBeTruthy()
     expect(screen.queryByText(/Tài khoản thử/)).toBeNull()
@@ -70,9 +78,29 @@ describe('máy trạm', () => {
     fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'Xanh-la-cay-9' } })
     fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
     expect(await screen.findByText(/Số dư không đủ/)).toBeTruthy()
+    await waitFor(() => expect(calls).toEqual(['open', 'revoke']))
     balance = 50_000n
     fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
     expect(await screen.findByText('Khách mới')).toBeTruthy()
     expect(screen.getByText(/50\.000/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }))
+    await waitFor(() => expect(calls).toEqual(['open', 'revoke', 'open', 'revoke']))
+  })
+
+  it('mật khẩu mặc định (SĐT) → nhắc đổi → đổi xong vào bằng mật khẩu mới', async () => {
+    const auth = createDemoAuth(16)
+    render(<App machine={loadMachine('?mac=001122334455', memoryStore(), () => ({}))} config={DEFAULT_CONFIG} auth={auth} />)
+    fireEvent.click(await screen.findByRole('button', { name: /^moi/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Vào máy/ }))
+    expect(await screen.findByText(/mật khẩu mặc định/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Mật khẩu hiện tại'), { target: { value: '0901234567' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu mới'), { target: { value: 'Xanh-la-cay-9' } })
+    fireEvent.change(screen.getByLabelText('Nhập lại mật khẩu mới'), { target: { value: 'Xanh-la-cay-9' } })
+    fireEvent.submit(screen.getByLabelText('Mật khẩu mới').closest('form')!)
+    expect(await screen.findByText(/Đã đổi mật khẩu/)).toBeTruthy()
+    expect(screen.queryByText(/đang dùng mật khẩu mặc định/)).toBeNull()
+    const a = await auth
+    await expect(a.withPassword('moi', '0901234567')).rejects.toThrow('Sai')
+    expect((await a.withPassword('moi', 'Xanh-la-cay-9')).mustChangePassword).toBe(false)
   })
 })

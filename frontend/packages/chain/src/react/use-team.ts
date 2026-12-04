@@ -4,6 +4,8 @@ import { parseMemberDeployments, parseTeamDeployments } from '../config/team-add
 import { AgentUserRegistryContract } from '../contracts/agent-user-registry.contract'
 import { CustomerDeskContract } from '../contracts/customer-desk.contract'
 import { DutyContract } from '../contracts/duty.contract'
+import { LedgerContract } from '../contracts/ledger.contract'
+import { asBigInt, unwrapNamed } from '../normalize'
 import { PermissionContract } from '../contracts/permission.contract'
 import { createChainMemberDesk, type MemberDesk } from '../members/members'
 import { createChainTeam, type BranchTeam } from '../team/team'
@@ -32,4 +34,16 @@ export function useMemberDesk(deployments: Record<string, unknown>, agentId: num
       users: new AgentUserRegistryContract(from, addresses.users),
     })
   }, [addresses, from, agentId])
+}
+
+/** Đọc số dư Ledger của hội viên (xu) cho ví đang chọn; `null` khi thiếu `ledgerProxy` hoặc chưa có ví. */
+export function useMemberBalance(deployments: Record<string, unknown>): ((agentId: number, account: string) => Promise<bigint>) | null {
+  const { data: wallet } = useActiveWallet()
+  const from = wallet?.address ? toAddress(wallet.address) : ''
+  const ledger = typeof deployments.ledgerProxy === 'string' ? deployments.ledgerProxy.trim() : ''
+  return useMemo(() => {
+    if (!from || !ledger) return null
+    const c = new LedgerContract(from, toAddress(ledger))
+    return async (agentId: number, account: string) => asBigInt(unwrapNamed(await c.balanceOf(String(agentId), account), 'sum'))
+  }, [from, ledger])
 }

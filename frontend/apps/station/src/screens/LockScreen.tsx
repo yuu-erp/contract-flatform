@@ -129,7 +129,7 @@ export function LockScreen({
         </form>
         {auth?.simulated ? (
           <div className="mt-5 border-t border-edge-soft pt-4">
-            <div className="caption mb-2">Tài khoản thử (mật khẩu 123456)</div>
+            <div className="caption mb-2">Tài khoản thử (mật khẩu 123456; moi: số điện thoại)</div>
             <div className="grid gap-1.5">
               {state.accounts
                 .filter((a) => a.password)

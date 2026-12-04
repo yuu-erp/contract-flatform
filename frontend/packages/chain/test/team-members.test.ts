@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deriveLoginKey, deriveOtpKey, formatOtp, generateOtp, normalizeOtp, OTP_ALPHABET, validatePassword, validateUsername } from '../src/auth'
-import { createChainMemberDesk, createChainMemberLogin, createMockMembers } from '../src/members'
+import { recoverTypedDataAddress } from 'viem'
+import { createChainMemberDesk, createChainMemberLogin, createChainMemberSession, createMockMembers, MEMBER_TYPES, validateRegister } from '../src/members'
 import { createChainTeam, createMockTeam, permLabels, toggleBit, validateMasks, type DutyWriter, type PermissionWriter } from '../src/team'
 
 const COST = 2 ** 4
@@ -150,6 +151,7 @@ describe('bản chain hội viên', () => {
         calls.push(['issueOtp', b, ttl])
         otps.set(String(otp), { account, expiresAt: 2000 })
       },
+      resetCustomerLogin: async () => undefined,
     }
     const delegate = { otpOf: async (_a: unknown, otp: unknown) => otps.get(String(otp)) ?? { account: '0x' + '0'.repeat(40), expiresAt: 0 } }
     const d = createChainMemberDesk(9, { desk, users }, COST, () => 1000)
@@ -163,5 +165,110 @@ describe('bản chain hội viên', () => {
     expect(calls[1]).toEqual(['issueOtp', '3', '300'])
     expect((await l.withOtp('tun', otp.code)).account).toBe(m.account)
     expect((await d.recent(5)).map((x) => x.username)).toEqual(['tun'])
+  })
+})
+
+const ZERO = '0x' + '0'.repeat(40)
+const HIDDEN = '0x00000000000000000000000000000000000000c1'
+
+describe('mật khẩu mặc định = số điện thoại', () => {
+  it('bỏ trống mật khẩu thì cần SĐT; đăng nhập SĐT bị nhắc đổi; đổi xong không vào bằng SĐT nữa', async () => {
+    expect(validateRegister({ username: 'bin', profile: { ...PROFILE, phone: '' } })).toMatch(/số điện thoại/)
+    expect(validateRegister({ username: 'bin', profile: PROFILE })).toBeNull()
+    const { desk, session } = await createMockMembers({ cost: COST, now: () => 1000 })
+    await desk.register(3, { username: 'bin', profile: { ...PROFILE, phone: '090 123 4567' } })
+    expect((await desk.recent(5))[0].phone).toBe('090 123 4567')
+    const s = session(HIDDEN)
+    expect((await s.loginWithPassword('bin', '0901234567')).mustChangePassword).toBe(true)
+    await expect(s.changePassword('bin', '0901234567', '0901234567')).rejects.toThrow('khác số điện thoại')
+    await s.changePassword('bin', '0901234567', 'Xanh-la-cay-9')
+    await expect(s.loginWithPassword('bin', '0901234567')).rejects.toThrow('Sai')
+    expect((await s.loginWithPassword('bin', 'Xanh-la-cay-9')).mustChangePassword).toBe(false)
+    expect(await desk.resetPassword(3, 'bin')).toBe('0901234567')
+    expect((await s.loginWithPassword('bin', '0901234567')).mustChangePassword).toBe(true)
+  })
+})
+
+describe('phiên máy trạm trên chain (ví ẩn)', () => {
+  it('ký OpenSession / OtpLogin / ChangePassword đúng domain, ví ẩn gửi giao dịch', async () => {
+    const pass = '0901234567'
+    const key = await deriveLoginKey(9, 'bin', pass, COST)
+    const user: Record<string, unknown> = { account: key.address, loginAddress: key.address, nonce: 4, status: 1, username: 'bin', createdAt: 1, registeredBranch: 3 }
+    const sent: Record<string, unknown[]> = {}
+    const otps = new Map<string, unknown>()
+    const users = {
+      accountOf: async (_a: unknown, u: unknown) => (u === 'bin' ? key.address : ZERO),
+      getUser: async () => user,
+      getProfile: async () => ({ profile: { displayName: 'Bin', fullName: '', phone: '0901234567', birthday: '', note: '' } }),
+      userCount: async () => 1,
+      usersOf: async () => [user],
+      changePasswordBySig: async (...a: unknown[]) => {
+        sent.change = a
+        user.loginAddress = a[2]
+      },
+    }
+    const reg = {
+      otpOf: async (_a: unknown, otp: unknown) => otps.get(String(otp)) ?? { account: ZERO, expiresAt: 0 },
+      nonceOf: async () => 7,
+      sessionOf: async () => ({ account: sent.open ? key.address : '0x' + 'e'.repeat(40), expiresAt: 5000, loginEpoch: 0 }),
+      openSessionBySig: async (...a: unknown[]) => void (sent.open = a),
+      openSessionByOtp: async (...a: unknown[]) => void (sent.otp = a),
+      revokeSession: async (...a: unknown[]) => void (sent.revoke = a),
+    }
+    const addresses = { users: '0x00000000000000000000000000000000000000d1', delegate: '0x00000000000000000000000000000000000000d2' }
+    const s = createChainMemberSession({ agentId: 9, chainId: 991, delegate: HIDDEN, users, delegateRegistry: reg, addresses, cost: COST, now: () => 1000 })
+    const domain = (name: string, c: string) => ({ name, version: '1', chainId: 991, verifyingContract: c as `0x${string}` })
+
+    const r = await s.loginWithPassword('bin', pass)
+    expect(sent.revoke).toEqual(['9', HIDDEN]) // dọn phiên cũ của khách khác
+    delete sent.revoke
+    expect(r).toMatchObject({ mustChangePassword: true, member: { displayName: 'Bin', phone: '0901234567' } })
+    expect(sent.open.slice(0, 5)).toEqual(['9', key.address, HIDDEN, String(12 * 3600), '1600'])
+    const signer = await recoverTypedDataAddress({
+      domain: domain('MetaNetDelegate', addresses.delegate),
+      types: { OpenSession: MEMBER_TYPES.OpenSession },
+      primaryType: 'OpenSession',
+      message: { agentId: 9n, account: key.address, delegate: HIDDEN, ttl: 43200n, nonce: 7n, deadline: 1600n },
+      signature: sent.open[5] as `0x${string}`,
+    })
+    expect(signer).toBe(key.address)
+
+    await s.changePassword('bin', pass, 'Xanh-la-cay-9')
+    const next = await deriveLoginKey(9, 'bin', 'Xanh-la-cay-9', COST)
+    expect(sent.change.slice(0, 4)).toEqual(['9', key.address, next.address, '1600'])
+    const changer = await recoverTypedDataAddress({
+      domain: domain('MetaNetUsers', addresses.users),
+      types: { ChangePassword: MEMBER_TYPES.ChangePassword },
+      primaryType: 'ChangePassword',
+      message: { agentId: 9n, account: key.address, newLogin: next.address, nonce: 4n, deadline: 1600n },
+      signature: sent.change[4] as `0x${string}`,
+    })
+    expect(changer).toBe(key.address)
+    // mở lại phiên bằng khoá mới
+    const reopened = await recoverTypedDataAddress({
+      domain: domain('MetaNetDelegate', addresses.delegate),
+      types: { OpenSession: MEMBER_TYPES.OpenSession },
+      primaryType: 'OpenSession',
+      message: { agentId: 9n, account: key.address, delegate: HIDDEN, ttl: 43200n, nonce: 7n, deadline: 1600n },
+      signature: sent.open[5] as `0x${string}`,
+    })
+    expect(reopened).toBe(next.address)
+
+    const code = generateOtp()
+    const otpKey = await deriveOtpKey(9, key.address, code, COST)
+    otps.set(otpKey.address, { account: key.address, expiresAt: 2000 })
+    expect((await s.loginWithOtp('bin', code)).mustChangePassword).toBe(false)
+    expect(sent.otp.slice(0, 5)).toEqual(['9', otpKey.address, HIDDEN, '43200', '1600'])
+    const otpSigner = await recoverTypedDataAddress({
+      domain: domain('MetaNetDelegate', addresses.delegate),
+      types: { OtpLogin: MEMBER_TYPES.OtpLogin },
+      primaryType: 'OtpLogin',
+      message: { agentId: 9n, otp: otpKey.address, delegate: HIDDEN, ttl: 43200n, deadline: 1600n },
+      signature: sent.otp[5] as `0x${string}`,
+    })
+    expect(otpSigner).toBe(otpKey.address)
+
+    await s.logout()
+    expect(sent.revoke).toEqual(['9', HIDDEN])
   })
 })

@@ -190,7 +190,10 @@ export function MemberDeskView({
           allowed={!!duty?.canRegister}
           busy={busy === 'register'}
           onSubmit={(input) =>
-            run('register', () => desk.register(branchId, input), (m) => `Đã tạo hội viên "${m.username}" — khách đăng nhập máy trạm bằng tên + mật khẩu vừa đặt.`)
+            run('register', () => desk.register(branchId, input), (m) =>
+              input.password
+                ? `Đã tạo hội viên "${m.username}" — khách đăng nhập máy trạm bằng tên + mật khẩu vừa đặt.`
+                : `Đã tạo hội viên "${m.username}" — mật khẩu mặc định là số điện thoại, khách đổi ở máy trạm.`)
           }
         />
         <OtpCard
@@ -242,14 +245,14 @@ function RegisterCard({
 }: {
   allowed: boolean
   busy: boolean
-  onSubmit: (input: { username: string; password: string; profile: MemberProfile }) => Promise<Member | null>
+  onSubmit: (input: { username: string; password?: string; profile: MemberProfile }) => Promise<Member | null>
 }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [profile, setProfile] = useState<MemberProfile>(EMPTY_PROFILE)
-  const input = { username, password, profile }
-  const bad = validateRegister(input, confirm)
+  const input = { username, password: password || undefined, profile }
+  const bad = validateRegister(input, password ? confirm : undefined)
   const set = (k: keyof MemberProfile) => (e: { target: { value: string } }) => setProfile({ ...profile, [k]: e.target.value })
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -272,7 +275,7 @@ function RegisterCard({
           <Field label="Tên hiển thị">
             <TextInput value={profile.displayName} onChange={set('displayName')} maxLength={50} />
           </Field>
-          <Field label="Mật khẩu" hint="Khách tự nhập; ≥ 8 ký tự">
+          <Field label="Mật khẩu" hint="Bỏ trống = số điện thoại; khách đổi ở máy trạm">
             <TextInput type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
           </Field>
           <Field label="Nhập lại mật khẩu">
@@ -288,7 +291,7 @@ function RegisterCard({
             <TextInput value={profile.fullName} onChange={set('fullName')} maxLength={100} />
           </Field>
           <div className="grid gap-2 sm:col-span-2">
-            {!allowed ? <Notice tone="warn">{NO_PERM('Đăng ký khách')}</Notice> : username && password && bad ? <Notice tone="warn">{bad}</Notice> : null}
+            {!allowed ? <Notice tone="warn">{NO_PERM('Đăng ký khách')}</Notice> : username && (password || profile.phone) && bad ? <Notice tone="warn">{bad}</Notice> : null}
             <Button type="submit" variant="play" disabled={busy || !!bad || !allowed}>
               {busy ? 'Đang sinh khoá và gửi…' : 'Tạo tài khoản'}
             </Button>

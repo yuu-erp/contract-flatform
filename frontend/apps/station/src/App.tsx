@@ -1,3 +1,4 @@
+import type { Member } from '@meta-platform/chain'
 import { useEffect, useState } from 'react'
 import type { StationAuth } from './chain/auth'
 import { LockScreen, type LoginMethod } from './screens/LockScreen'
@@ -9,7 +10,8 @@ import { configFromSearch, useStation } from './useStation'
 /**
  * App máy trạm: màn chờ + đăng nhập hội viên (mật khẩu hoặc OTP quầy cấp) → phiên chơi (đếm giờ, trừ tiền theo phút,
  * nạp tiền, gọi món) → hết tiền / đăng xuất thì về màn chờ. Mở với `?mac=00:11:22:aa:bb:cc&label=VIP-01&zone=VIP&price=15000`.
- * Có VITE_BRANCH_DOMAIN thì kiểm tài khoản trên chain (chỉ đọc), không thì tài khoản thử.
+ * Có VITE_BRANCH_DOMAIN thì đăng nhập trên chain bằng ví ẩn của máy (mở phiên uỷ quyền), không thì tài khoản thử.
+ * Trong phiên khách đổi được mật khẩu; phiên đóng (đăng xuất, hết tiền, quầy đóng) thì ví ẩn thu hồi uỷ quyền.
  */
 export function App({
   machine,
@@ -23,6 +25,15 @@ export function App({
   const [authError, setAuthError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [loginError, setLoginError] = useState<string | null>(null)
+  /** Khách đang được ví ẩn uỷ quyền. */
+  const [member, setMember] = useState<{ member: Member; mustChangePassword: boolean } | null>(null)
+
+  // Phiên chơi không mở được (thiếu tiền) hoặc đã đóng: thu hồi uỷ quyền của ví ẩn.
+  useEffect(() => {
+    if (!member || state.session || !auth) return
+    setMember(null)
+    auth.logout().catch((e: unknown) => setLoginError(`Không thu hồi được phiên ví: ${e instanceof Error ? e.message : String(e)}`))
+  }, [member, state.session, auth])
 
   useEffect(() => {
     let alive = true
@@ -43,6 +54,7 @@ export function App({
     try {
       const r = method === 'password' ? await auth.withPassword(username, secret) : await auth.withOtp(username, secret)
       dispatch({ type: 'loginAs', username: r.member.username, name: r.member.displayName, balance: r.balance })
+      setMember({ member: r.member, mustChangePassword: r.mustChangePassword })
     } catch (e) {
       setLoginError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -51,7 +63,20 @@ export function App({
   }
 
   return state.session ? (
-    <SessionScreen state={state} error={error} dispatch={dispatch} />
+    <SessionScreen
+      state={state}
+      error={error}
+      dispatch={dispatch}
+      member={member}
+      onChangePassword={
+        auth && member
+          ? async (oldPassword, newPassword) => {
+              await auth.changePassword(member.member.username, oldPassword, newPassword)
+              setMember({ ...member, mustChangePassword: false })
+            }
+          : undefined
+      }
+    />
   ) : (
     <LockScreen state={state} machine={id} error={authError ?? loginError ?? error} auth={auth} busy={busy} onLogin={(m, u, s) => void login(m, u, s)} />
   )

@@ -10,7 +10,7 @@ import { planPriceAt, type PricePlan } from '@meta-platform/chain'
  * — cần đổi contract trước khi chạy thật (docs/modules/net.md mục 5).
  */
 
-export type Account = { username: string; password: string; name: string; balance: number; bonus: number }
+export type Account = { username: string; password: string; name: string; balance: number; bonus: number; /** Số điện thoại (mật khẩu mặc định). */ phone?: string }
 
 export type Session = {
   username: string

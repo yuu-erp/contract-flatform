@@ -1,20 +1,36 @@
-import { Clock, Coins, Gauge, LogOut, Minus, Plus, ShoppingBag, Timer, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { validateNewPassword, type Member } from '@meta-platform/chain'
+import { Clock, Coins, Gauge, KeyRound, LogOut, Minus, Plus, ShoppingBag, Timer, Wallet } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { formatClock, formatXu, minuteCost, remainingSeconds } from '../sim/session'
 import { currentAccount, currentPrice, type Action, type OrderLine, type StationState, type TopupMethod } from '../sim/store'
-import { Backdrop, Button, Glass, Notice, Stat, cn } from '../ui'
+import { Backdrop, Button, Glass, Input, Notice, Stat, cn } from '../ui'
 
 const SPEEDS = [1, 10, 60]
 const WARN_SECONDS = 5 * 60
 
-/** Màn trong phiên: giờ còn lại, số dư, giá hiện tại; nạp tiền, gọi món, đăng xuất. Hết tiền thì tự về màn chờ. */
-export function SessionScreen({ state, error, dispatch }: { state: StationState; error: string | null; dispatch: (a: Action) => void }) {
+type Tab = 'topup' | 'food' | 'password'
+
+/** Màn trong phiên: giờ còn lại, số dư, giá hiện tại; nạp tiền, gọi món, đổi mật khẩu, đăng xuất. Hết tiền thì tự về màn chờ. */
+export function SessionScreen({
+  state,
+  error,
+  dispatch,
+  member,
+  onChangePassword,
+}: {
+  state: StationState
+  error: string | null
+  dispatch: (a: Action) => void
+  /** Khách đang được ví ẩn uỷ quyền (có khi đăng nhập qua `StationAuth`). */
+  member?: { member: Member; mustChangePassword: boolean } | null
+  onChangePassword?: (oldPassword: string, newPassword: string) => Promise<void>
+}) {
   const session = state.session!
   const account = currentAccount(state)!
   const price = currentPrice(state)
   const left = remainingSeconds(session, account.balance, state.now, price)
   const low = left < WARN_SECONDS
-  const [tab, setTab] = useState<'topup' | 'food'>('topup')
+  const [tab, setTab] = useState<Tab>(member?.mustChangePassword && onChangePassword ? 'password' : 'topup')
 
   return (
     <div className="relative flex min-h-dvh flex-col gap-4 p-6">
@@ -71,9 +87,21 @@ export function SessionScreen({ state, error, dispatch }: { state: StationState;
             <Button variant={tab === 'food' ? 'play' : 'glass'} onClick={() => setTab('food')}>
               <ShoppingBag className="size-4" /> Gọi món
             </Button>
+            {onChangePassword && member ? (
+              <Button variant={tab === 'password' ? 'play' : 'glass'} onClick={() => setTab('password')}>
+                <KeyRound className="size-4" /> Đổi mật khẩu
+              </Button>
+            ) : null}
           </div>
+          {member?.mustChangePassword ? <Notice tone="warn">Bạn đang dùng mật khẩu mặc định (số điện thoại). Hãy đổi mật khẩu mới.</Notice> : null}
           {error ? <Notice tone="danger">{error}</Notice> : null}
-          {tab === 'topup' ? <TopupPanel state={state} dispatch={dispatch} /> : <FoodPanel state={state} dispatch={dispatch} />}
+          {tab === 'topup' ? (
+            <TopupPanel state={state} dispatch={dispatch} />
+          ) : tab === 'food' ? (
+            <FoodPanel state={state} dispatch={dispatch} />
+          ) : member && onChangePassword ? (
+            <PasswordPanel member={member.member} onSubmit={onChangePassword} onDone={() => setTab('topup')} />
+          ) : null}
         </Glass>
       </div>
     </div>
@@ -214,5 +242,54 @@ function FoodPanel({ state, dispatch }: { state: StationState; dispatch: (a: Act
         </div>
       ) : null}
     </div>
+  )
+}
+
+function PasswordPanel({ member, onSubmit, onDone }: { member: Member; onSubmit: (o: string, n: string) => Promise<void>; onDone: () => void }) {
+  const [old, setOld] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ tone: 'play' | 'danger'; text: string } | null>(null)
+  const bad = next ? validateNewPassword(next, member.username, member.phone, confirm) : null
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!old || !next || bad) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      await onSubmit(old, next)
+      setOld('')
+      setNext('')
+      setConfirm('')
+      setMsg({ tone: 'play', text: 'Đã đổi mật khẩu. Lần sau đăng nhập bằng mật khẩu mới.' })
+      setTimeout(onDone, 1500)
+    } catch (err) {
+      setMsg({ tone: 'danger', text: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form onSubmit={(e) => void submit(e)} className="grid max-w-[420px] gap-3">
+      <label className="grid gap-1">
+        <span className="text-xs font-bold text-ink-muted">Mật khẩu hiện tại</span>
+        <Input type="password" value={old} onChange={(e) => setOld(e.target.value)} autoComplete="current-password" />
+      </label>
+      <label className="grid gap-1">
+        <span className="text-xs font-bold text-ink-muted">Mật khẩu mới</span>
+        <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+      </label>
+      <label className="grid gap-1">
+        <span className="text-xs font-bold text-ink-muted">Nhập lại mật khẩu mới</span>
+        <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+      </label>
+      <span className="text-[11px] text-ink-dim">≥ 8 ký tự, không chứa tên đăng nhập hay số điện thoại. Máy sinh khoá mới (~1 giây) rồi gửi bằng ví phiên.</span>
+      {bad && confirm ? <Notice tone="warn">{bad}</Notice> : null}
+      {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
+      <Button type="submit" variant="play" disabled={busy || !old || !next || !!bad}>
+        <KeyRound className="size-4" /> {busy ? 'Đang đổi…' : 'Đổi mật khẩu'}
+      </Button>
+    </form>
   )
 }

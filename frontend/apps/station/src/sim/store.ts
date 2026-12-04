@@ -63,6 +63,8 @@ export const DEMO_ACCOUNTS: Account[] = [
   { username: 'teo', password: '123456', name: 'Tèo', balance: 30_000, bonus: 0 },
   { username: 'ti', password: '123456', name: 'Tí', balance: 1_500, bonus: 0 },
   { username: 'het', password: '123456', name: 'Hết tiền', balance: 100, bonus: 0 },
+  // quầy vừa tạo, mật khẩu mặc định = số điện thoại → máy nhắc đổi
+  { username: 'moi', password: '0901234567', name: 'Khách mới', balance: 20_000, bonus: 0, phone: '0901234567' },
 ]
 
 export const DEMO_MENU: MenuItem[] = [

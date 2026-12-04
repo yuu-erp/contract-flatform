@@ -9,6 +9,8 @@ import { RequestItem, StatePill } from '../../domain'
 import { ContentPanel, PageHead, SidePanel } from '../../layout/DashboardLayout'
 import { Avatar, Button, Card, CardBody, CardHeader, Field, ListRow, Notice, SearchInput, Select, Table, Tabs, Td, TextInput, Th, Tr } from '../../ui'
 import { OrderDialog, OrdersBoard, TopupForm } from '../shared/Flows'
+import { useChainEnabled } from '../../chain/ChainRoot'
+import { ChainStaffMembers } from './StaffMembersChain'
 import { useStaff } from './StaffLayout'
 
 function OffDuty() {
@@ -134,7 +136,12 @@ export function StaffOrders() {
 
 // ─── Hội viên ─────────────────────────────────────────────────────────
 
+/** Có ví + deployments: đọc / ghi chain (`StaffMembersChain.tsx`); không thì kho demo. */
 export function StaffMembers() {
+  return useChainEnabled() ? <ChainStaffMembers /> : <DemoStaffMembers />
+}
+
+function DemoStaffMembers() {
   const { branchId, actor, onDuty } = useStaff()
   const { state, actions } = useCyber()
   const [q, setQ] = useState('')
