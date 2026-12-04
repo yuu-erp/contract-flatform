@@ -5,14 +5,15 @@ import {
   macToPcId,
   normalizeMac,
   pcIdToMac,
+  stationDeviceKey,
+  createStationSpecsStore,
+  formatSpecs,
   planPriceAt,
   type NetCatalogWriter,
 } from '../src/net'
 import { normalizeDomain, resolveBranchGate } from '../src/branch-gate'
 import { parseNetDeployments, missingNetKeys } from '../src/config/net-addresses'
 
-const SIGNER = '0x00000000000000000000000000000000000000b1'
-const SIGNER2 = '0x00000000000000000000000000000000000000b2'
 
 describe('pcId', () => {
   it('MAC → bytes32 căn phải và ngược lại', () => {
@@ -23,6 +24,29 @@ describe('pcId', () => {
     expect(normalizeMac('xyz')).toBeNull()
     expect(() => macToPcId('12:34')).toThrow()
     expect(pcIdToMac('0x' + '0'.repeat(64))).toBeNull()
+  })
+})
+
+describe('stationDeviceKey', () => {
+  it('cố định theo pcId, khác nhau giữa các máy, chặn pcId 0', () => {
+    const a = stationDeviceKey(macToPcId('00:11:22:33:44:55'))
+    expect(a).toMatch(/^0x[0-9a-fA-F]{40}$/)
+    expect(stationDeviceKey(macToPcId('001122334455'))).toBe(a)
+    expect(stationDeviceKey(macToPcId('001122334456'))).not.toBe(a)
+    expect(() => stationDeviceKey('0x' + '0'.repeat(64))).toThrow()
+  })
+})
+
+describe('createStationSpecsStore', () => {
+  it('lưu theo pcId vào key-value, bỏ khi rỗng', () => {
+    const map = new Map<string, string>()
+    const kv = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) }
+    const store = createStationSpecsStore(kv)
+    const pc = macToPcId('001122334455')
+    store.set(pc, { cpu: ' i7 ', gpu: 'RTX 4060', ram: '', monitor: '', note: '' })
+    expect(createStationSpecsStore(kv).get(pc.toUpperCase().replace('0X', '0x'))).toMatchObject({ cpu: 'i7', gpu: 'RTX 4060' })
+    store.set(pc, { cpu: '', gpu: '', ram: '', monitor: '', note: '' })
+    expect(map.size).toBe(0)
   })
 })
 
@@ -41,14 +65,19 @@ describe('createMockNetManager', () => {
     const m = createMockNetManager(() => 1000)
     const plan = await m.createPlan(7, { name: 'Thuong', pricePerHour: 10_000, windows: [] })
     const zone = await m.createZone(7, 'Standard', plan)
-    const dev = await m.addMachine({ branchId: 7, zoneId: zone, label: 'STD-01', mac: '00:11:22:33:44:55', signer: SIGNER })
+    const dev = await m.addMachine({ branchId: 7, zoneId: zone, label: 'STD-01', mac: '00:11:22:33:44:55', specs: { cpu: 'i5-12400F', ram: '16 GB' } })
     const floor = await m.floor(7)
     expect(floor.zones).toEqual([{ id: zone, name: 'Standard', pricePerHour: 10_000, active: true, planId: plan }])
     expect(floor.stations[0]).toMatchObject({ deviceId: dev, zoneId: zone, label: 'STD-01', state: 'idle', addedAt: 1000 })
     expect(await m.stationByMac('001122334455')).toBe(dev)
     await expect(
-      m.addMachine({ branchId: 7, zoneId: zone, label: 'STD-02', mac: '00:11:22:33:44:55', signer: SIGNER2 }),
+      m.addMachine({ branchId: 7, zoneId: zone, label: 'STD-02', mac: '00:11:22:33:44:55', specs: { cpu: 'i5' } }),
     ).rejects.toThrow('MAC')
+    expect(await m.stationSpecs(macToPcId('001122334455'))).toEqual({ cpu: 'i5-12400F', gpu: '', ram: '16 GB', monitor: '', note: '' })
+    await m.setStationPc(dev, '00:11:22:33:44:66')
+    expect(await m.stationSpecs(macToPcId('001122334455'))).toBeNull()
+    expect(formatSpecs(await m.stationSpecs(macToPcId('001122334466')))).toBe('i5-12400F · 16 GB')
+    await expect(m.setStationSpecs(macToPcId('001122334466'), { cpu: 'x'.repeat(65) })).rejects.toThrow('CPU')
     await expect(m.createZone(8, 'X', plan)).rejects.toThrow()
     await expect(m.createPlan(7, { name: '', pricePerHour: 1, windows: [] })).rejects.toThrow()
   })
@@ -99,12 +128,12 @@ describe('createChainNetManager', () => {
     expect(await m.createPlan(7, { name: 'P', pricePerHour: 9000, windows: [window] })).toBe(3)
     expect(await m.listPlans(7)).toEqual([{ id: 3, name: 'P', pricePerHour: 9000, windows: [window] }])
     expect(await m.createZone(7, 'Z', 3)).toBe(4)
-    expect(await m.addMachine({ branchId: 7, zoneId: 4, label: 'PC', mac: '001122334455', signer: SIGNER })).toBe(9)
+    expect(await m.addMachine({ branchId: 7, zoneId: 4, label: 'PC', mac: '001122334455', specs: { cpu: 'i5-12400F', ram: '16 GB' } })).toBe(9)
     expect(calls).toEqual([
       ['createPlan', '7', 'P', '9000', [{ startMin: '0', endMin: '60', pricePerHour: '5000' }]],
       ['createZone', '7', 'Z', '9000'],
       ['setZonePlan', '4', '3'],
-      ['registerDevice', '7', '1', SIGNER, 'PC'],
+      ['registerDevice', '7', '1', stationDeviceKey(macToPcId('001122334455')), 'PC'],
       ['addStation', '9', '4', 'PC', macToPcId('001122334455')],
     ])
   })

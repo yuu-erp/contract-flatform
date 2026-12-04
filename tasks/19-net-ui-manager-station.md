@@ -21,11 +21,11 @@ Người dùng chốt (2026-12-04): chạy trên **chain 991 qua fiai-sdk**; UI 
 
 - `.env.local` (xem `.env.example`): `VITE_BRANCH_DOMAIN`, `VITE_CHAIN_ID`, `VITE_NET_MOCK`.
 - `ChainRoot` (fiai-sdk + react-query) bọc app; `RoleGate` chặn `/manager` (cần Manager/Owner) và `/staff` (Staff trở lên) theo chi nhánh của domain; `GateChip` trên thanh trên (bấm để đổi ví). Test render `AppRoutes` không có `ChainRoot` nên vẫn chạy kho demo.
-- `/manager/net` "Giá, khu & máy": tạo/sửa mức giá (khung giờ), tạo khu gắn mức giá, đổi mức giá của khu, bật/tắt khu, thêm máy (khu, nhãn, MAC, ví máy). Deployments chưa có NET thì chạy giả lập và báo khoá thiếu.
+- `/manager/net` "Giá, khu & máy": tạo/sửa mức giá (khung giờ), tạo khu gắn mức giá, đổi mức giá của khu, bật/tắt khu, thêm máy (khu, tên máy, MAC → pcId, thông số cấu hình). Máy trạm không có ví cố định: khoá thiết bị ở Resource suy từ pcId (`stationDeviceKey`); cấu hình lưu ngoài chain theo pcId. Deployments chưa có NET thì chạy giả lập và báo khoá thiếu.
 
 ### `apps/station` (cổng 5176)
 
-- Danh tính máy: MAC từ `?mac=` (agent máy trạm truyền vào) hoặc sinh ngẫu nhiên rồi giữ; pcId; ví máy sinh một lần (localStorage). Màn chờ hiện 3 giá trị này để Manager nhập khi "Thêm máy".
+- Danh tính máy: MAC từ `?mac=` (agent máy trạm truyền vào) hoặc sinh ngẫu nhiên rồi giữ; pcId; cấu hình từ `?cpu=&gpu=&ram=&monitor=` hoặc đoán từ trình duyệt. Không có ví máy. Màn chờ hiện tên máy, MAC, pcId, cấu hình để Manager nhập khi "Thêm máy".
 - Đăng nhập tài khoản thử (`teo`, `ti`, `het` / `123456`), phiên trừ trước từng phút theo mức giá + khung giờ (cùng luật NetSessions), cảnh báo < 5 phút, hết tiền tự đăng xuất về màn chờ; tua x1/x10/x60.
 - Nạp tiền (QR tự cộng sau 30 s; tiền mặt chờ quầy xác nhận), gọi món (trừ số dư / trả tại quầy, trạng thái đơn theo thời gian).
 - Cấu hình máy qua URL: `?label=VIP-01&zone=VIP&price=15000`.
@@ -38,6 +38,7 @@ Người dùng chốt (2026-12-04): chạy trên **chain 991 qua fiai-sdk**; UI 
 
 ## Còn lại (bước sau)
 
-- Station chạy thật: scrypt → khoá khách → ký `PlayOn` → `startByCustomer`; heartbeat ký bằng ví máy (cần agent máy trạm giữ khoá, không để trong trang web); máy tự nhận mình qua `stationOfPc(pcId)`.
+- Station chạy thật: scrypt → khoá khách → ký `PlayOn` → `startByCustomer`; máy tự nhận mình qua `stationOfPc(pcId)`. **Chặn:** `NetSessions` đang bắt máy trạm gửi giao dịch bằng khoá thiết bị, mà máy không có ví cố định → cần ADR + đổi contract (xem `docs/modules/net.md` mục 5).
+- Thông số cấu hình máy đang ở localStorage trình duyệt Manager → chuyển về máy chủ tiệm / indexer.
 - Nạp tiền thật cần đường topup (PaymentAccounts chưa có; tạm thời `Ledger.setPoster`).
 - Domain lấy từ máy chủ tiệm thay cho env.

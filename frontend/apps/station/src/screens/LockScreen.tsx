@@ -1,4 +1,5 @@
-import { Copy, Cpu, KeyRound, LogIn, Monitor, Wallet } from 'lucide-react'
+import { SPEC_KEYS, SPEC_LABEL } from '@meta-platform/chain'
+import { Copy, Cpu, KeyRound, LogIn, Monitor } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { MachineIdentity } from '../sim/machine'
 import { formatXu } from '../sim/session'
@@ -51,11 +52,14 @@ export function LockScreen({
         </div>
         <Glass className="grid gap-2 p-4 text-[13px]">
           <div className="caption flex items-center gap-1.5">
-            <Cpu className="size-3.5" /> Mã máy trạm — Manager nhập khi "Thêm máy"
+            <Cpu className="size-3.5" /> Thông tin máy — Manager nhập khi "Thêm máy"
           </div>
+          <IdRow label="Tên máy" value={config.label} />
           <IdRow label="MAC" value={machine.mac} />
           <IdRow label="pcId" value={machine.pcId} display={short(machine.pcId)} />
-          <IdRow label="Ví máy" value={machine.signer} display={short(machine.signer)} icon={<Wallet className="size-3.5" />} />
+          {SPEC_KEYS.filter((k) => machine.specs?.[k]).map((k) => (
+            <IdRow key={k} label={SPEC_LABEL[k]} value={machine.specs![k]} />
+          ))}
         </Glass>
       </section>
 
@@ -106,12 +110,11 @@ export function LockScreen({
   )
 }
 
-function IdRow({ label, value, display, icon }: { label: string; value: string; display?: string; icon?: React.ReactNode }) {
+function IdRow({ label, value, display }: { label: string; value: string; display?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="flex items-center gap-2">
-      <span className="w-14 text-ink-dim">{label}</span>
-      {icon}
+      <span className="w-24 shrink-0 text-ink-dim">{label}</span>
       <span className="flex-1 font-mono" title={value}>
         {display ?? value}
       </span>

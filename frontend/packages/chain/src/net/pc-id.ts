@@ -1,3 +1,5 @@
+import { getAddress, keccak256 } from 'viem'
+
 /*
  * pcId của máy trạm (docs/modules/net.md mục 5): MAC 6 byte đặt căn phải trong bytes32.
  * "00:11:22:AA:BB:CC" / "00-11-22-aa-bb-cc" / "001122aabbcc" → 0x000…001122aabbcc.
@@ -28,4 +30,17 @@ export function pcIdToMac(pcId: string): string | null {
 
 export function isZeroPcId(pcId: string): boolean {
   return /^0x0*$/i.test(pcId)
+}
+
+const DEVICE_KEY_TAG = '6d6574612d6e65742e73746174696f6e' // "meta-net.station"
+
+/**
+ * Khoá thiết bị ở Resource cho máy trạm: máy trạm không có ví cố định, nhưng `Resource.registerDevice` cần một
+ * địa chỉ khác 0 và duy nhất. Lấy 20 byte cuối của keccak256("meta-net.station" ‖ pcId): cố định theo MAC,
+ * không có khoá riêng (không ai ký thay máy được).
+ */
+export function stationDeviceKey(pcId: string): `0x${string}` {
+  const hex = pcId.toLowerCase().replace(/^0x/, '')
+  if (!/^[0-9a-f]{64}$/.test(hex) || /^0+$/.test(hex)) throw new Error(`pcId không hợp lệ: ${pcId}`)
+  return getAddress('0x' + keccak256(`0x${DEVICE_KEY_TAG}${hex}`).slice(-40))
 }
