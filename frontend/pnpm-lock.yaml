@@ -17,8 +17,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       '@metanodejs/fiai-sdk':
-        specifier: /Users/yuu/Downloads/metanode-finsdk/packages/fiai-sdk
-        version: link:../../../../../../../../../yuu/Downloads/metanode-finsdk/packages/fiai-sdk
+        specifier: /Users/lekhaihoan/Documents/CONG_TY/metanode-finsdk/packages/fiai-sdk
+        version: link:../../../../../../../CONG_TY/metanode-finsdk/packages/fiai-sdk
       '@tanstack/react-query':
         specifier: ^5.102.8
         version: 5.108.1(@types/react@19.3.0)(react@19.3.1)

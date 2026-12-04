@@ -14,6 +14,7 @@ import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AgentManageDialog, type AgentManageMode } from '../components/AgentManageDialog'
+import { CreateAgentDialog } from '../components/CreateAgentDialog'
 import { useBranchCounts } from '../hooks/use-branch-counts'
 import { usePlatformWrite } from '../hooks/use-platform-write'
 import { filterAndSearchAgents, paginateAgents, type AgentListRow } from '../lib/agent-list'
@@ -78,7 +79,11 @@ export function AgentsPage() {
 
   return (
     <>
-      <ColumnHeader title="Agent" subtitle={`${counts.all} agent on-chain`}>
+      <ColumnHeader
+        title="Agent"
+        subtitle={`${counts.all} agent on-chain`}
+        right={<CreateAgentDialog onCreated={() => void agents.refetch()} />}
+      >
         <UnderlineTabs
           tabs={[
             { value: 'all', label: 'Tất cả' },

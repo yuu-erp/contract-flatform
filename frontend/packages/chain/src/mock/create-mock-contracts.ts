@@ -163,17 +163,20 @@ export function createMockContracts(seed: number, from: string = PREVIEW_WALLETS
       requireTenantWrite()
       const services = mockId(allowedServices)
       await simulateTx(store, owner)
+      const id = state.agents.length + 1
+      const now = Math.floor(Date.now() / 1000)
+      const ownerAddr = normalizeHexAddress(owner)
       state.agents.unshift({
-        id: state.agents.length + 1,
-        owner: normalizeHexAddress(owner),
+        id,
+        owner: ownerAddr,
         pendingOwner: PREVIEW_WALLETS.none,
-        status: 0,
-        createdAt: Math.floor(Date.now() / 1000),
-        updatedAt: Math.floor(Date.now() / 1000),
-        profileDocId: 1n,
+        status: 1, // Active, như AgentRegistry.createAgent
+        createdAt: now,
+        updatedAt: now,
+        profileDocId: BigInt(state.nextDocId++),
         allowedServices: services,
       })
-      void profile
+      state.agentProfiles.set(id, { version: 1, agentId: id, owner: ownerAddr, profile: { ...profile }, updatedAt: now })
     },
     async updateAgentProfile(agentId: unknown, profile: AgentProfile) {
       requireTenantWrite()

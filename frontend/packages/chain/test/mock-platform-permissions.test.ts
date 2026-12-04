@@ -10,6 +10,10 @@ describe('mock: quyền owner/admin nền tảng', () => {
     const before = await c.agents.agentCount()
     await c.agents.createAgent('0x0000000000000000000000000000000000007777', 1, profile)
     expect(await c.agents.agentCount()).toBe(before + 1)
+    // agent mới đọc lại được (danh sách agent gọi getAgent + getAgentProfile)
+    const id = before + 1
+    expect((await c.agents.getAgent(id)).status).toBe(1)
+    expect((await c.agents.getAgentProfile(id)).profile.storeName).toBe('Cyber test')
     await c.access.pause()
     expect(await c.access.paused()).toBe(true)
     await expect(c.agents.createAgent('0x0000000000000000000000000000000000007778', 1, profile)).rejects.toThrow(

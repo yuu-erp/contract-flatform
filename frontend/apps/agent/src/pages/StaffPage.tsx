@@ -108,7 +108,8 @@ function BranchPicker({
   )
 }
 
-function StaffBranchPanel({
+/** Nhân sự một chi nhánh: danh sách + thêm manager / staff + thăng, hạ, thu hồi (dùng ở trang Nhân sự và chi tiết chi nhánh). */
+export function StaffBranchPanel({
   agentId: _agentId,
   branchId,
   viewerKind,
@@ -124,7 +125,7 @@ function StaffBranchPanel({
   const members = useMembers(branchId, 0)
   const contracts = useContracts()
   const tx = useAppTx()
-  const [grantOpen, setGrantOpen] = useState(false)
+  const [grantRole, setGrantRole] = useState<'manager' | 'staff' | null>(null)
   const [confirm, setConfirm] = useState<{ action: StaffAction; target?: string } | null>(null)
 
   const invalidateKey = ['members', branchId, 0] as const
@@ -177,11 +178,18 @@ function StaffBranchPanel({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Nhân sự chi nhánh #{branchId}</CardTitle>
-          {grantActions.length > 0 ? (
-            <Button type="button" size="sm" onClick={() => setGrantOpen(true)}>
-              Cấp vai trò
-            </Button>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {grantActions.includes('grantManager') ? (
+              <Button type="button" size="sm" onClick={() => setGrantRole('manager')}>
+                Thêm manager
+              </Button>
+            ) : null}
+            {grantActions.includes('grantStaff') ? (
+              <Button type="button" size="sm" variant="secondary" onClick={() => setGrantRole('staff')}>
+                Thêm staff
+              </Button>
+            ) : null}
+          </div>
         </CardHeader>
         <CardContent>
           <DataTable
@@ -199,19 +207,34 @@ function StaffBranchPanel({
         </CardContent>
       </Card>
 
-      {grantOpen ? (
+      {grantRole ? (
         <GrantRoleOverlay
-          canManager={grantActions.includes('grantManager')}
-          canStaff={grantActions.includes('grantStaff')}
-          onClose={() => setGrantOpen(false)}
-          onSubmit={async (addr, asManager) => {
-            if (!isAddress(addr)) return false
-            const ownerId = await contracts!.agents.agentIdOf(addr)
-            if (ownerId !== 0) {
-              toast.error('Chủ agent không được gán vai trò Manager/Staff.')
+          role={grantRole}
+          branchId={branchId}
+          onClose={() => setGrantRole(null)}
+          onSubmit={async (raw) => {
+            const addr = raw.trim()
+            if (!isAddress(addr)) {
+              toast.error('Địa chỉ ví không hợp lệ (0x + 40 ký tự hex).')
               return false
             }
-            return runAction(asManager ? 'grantManager' : 'grantStaff', addr)
+            const existing = (members.data ?? []).find(
+              (m) => normalizeHexAddress(m.account) === normalizeHexAddress(addr),
+            )
+            if (existing) {
+              toast.error(
+                `Ví đã là ${ROLE_LABEL[existing.role] ?? 'thành viên'} của chi nhánh — dùng nút thăng / hạ trong danh sách.`,
+              )
+              return false
+            }
+            const ownerId = await contracts!.agents.agentIdOf(addr)
+            if (ownerId !== 0) {
+              toast.error('Ví chủ agent không được gán vai trò Manager/Staff.')
+              return false
+            }
+            const ok = await runAction(grantRole === 'manager' ? 'grantManager' : 'grantStaff', addr)
+            if (ok) toast.success(`Đã thêm ${grantRole === 'manager' ? 'manager' : 'staff'} ${formatWalletAddress(addr)}`)
+            return ok
           }}
         />
       ) : null}
@@ -259,23 +282,24 @@ function ActionButtons({ actions, onPick }: { actions: StaffAction[]; onPick: (a
 }
 
 function GrantRoleOverlay({
-  canManager,
-  canStaff,
+  role,
+  branchId,
   onClose,
   onSubmit,
 }: {
-  canManager: boolean
-  canStaff: boolean
+  role: 'manager' | 'staff'
+  branchId: number
   onClose: () => void
-  onSubmit: (address: string, asManager: boolean) => Promise<boolean>
+  onSubmit: (address: string) => Promise<boolean>
 }) {
   const [address, setAddress] = useState('')
   const [busy, setBusy] = useState(false)
+  const label = role === 'manager' ? 'manager' : 'staff'
 
-  const submit = async (asManager: boolean) => {
+  const submit = async () => {
     setBusy(true)
     try {
-      const ok = await onSubmit(address, asManager)
+      const ok = await onSubmit(address)
       if (ok) onClose()
     } finally {
       setBusy(false)
@@ -283,34 +307,46 @@ function GrantRoleOverlay({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md space-y-3 rounded-xl border border-border bg-card p-4 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-label={`Thêm ${label}`}>
+      <form
+        className="w-full max-w-md space-y-3 rounded-xl border border-border bg-card p-4 shadow-lg"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold">Cấp vai trò</h3>
+          <h3 className="text-lg font-semibold">
+            Thêm {label} — chi nhánh #{branchId}
+          </h3>
           <Button type="button" size="sm" variant="ghost" onClick={onClose} aria-label="Đóng">
             ×
           </Button>
         </div>
+        <p className="text-sm text-muted-foreground">
+          {role === 'manager'
+            ? 'Manager quản lý chi nhánh: cấp / thu Staff, cấu hình vận hành. Chỉ chủ agent cấp được.'
+            : 'Staff làm việc tại quầy của chi nhánh.'}
+        </p>
         <label className="block space-y-1 text-sm">
           <span className="text-muted-foreground">Địa chỉ ví</span>
-          <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x…" className="font-mono" />
+          <Input
+            autoFocus
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="0x…"
+            className="font-mono"
+          />
         </label>
-        <div className="flex flex-wrap gap-2">
-          {canManager ? (
-            <Button type="button" disabled={busy} onClick={() => void submit(true)}>
-              Cấp Manager
-            </Button>
-          ) : null}
-          {canStaff ? (
-            <Button type="button" disabled={busy} variant="secondary" onClick={() => void submit(false)}>
-              Cấp Staff
-            </Button>
-          ) : null}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
             Huỷ
           </Button>
+          <Button type="submit" disabled={busy || !address.trim()}>
+            {busy ? 'Đang ký…' : `Thêm ${label}`}
+          </Button>
         </div>
-      </div>
+      </form>
     </div>
   )
 }
